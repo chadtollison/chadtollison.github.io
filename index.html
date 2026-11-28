@@ -65,7 +65,7 @@
           <div class="xray-tabs" role="tablist" aria-label="Example texts">
             <button type="button" role="tab" aria-selected="true" data-n="0">Support ticket<i aria-hidden="true"></i></button><button type="button" role="tab" aria-selected="false" data-n="1">Server log<i aria-hidden="true"></i></button><button type="button" role="tab" aria-selected="false" data-n="2">Clinic note<i aria-hidden="true"></i></button>
           </div>
-          <a class="xray-cta" href="https://chadtollison.github.io/privacy-tools/prompt-shield/#demo"><i aria-hidden="true">▶</i> <span class="xw">Try a </span>60-second demo</a>
+          <a class="xray-cta" href="https://chadtollison.github.io/privacy-tools/ai-chat/?play"><i aria-hidden="true">▶</i> <span class="xw">Try a </span>60-second demo</a>
         </div>
         <div class="xray-panes">
           <div class="xray-pane">
@@ -89,7 +89,7 @@
           <ol>
             <li><b>In the browser.</b> The page loads an 8-bit ONNX build of my fine-tuned DistilBERT model (about 65 MB, cached) and runs it with transformers.js. Nothing you type is sent anywhere.</li>
             <li><b>Model, then rules.</b> The model tags spans in overlapping 128-token windows; checksum and format rules (Luhn, SSN, IBAN, IP) confirm number-shaped finds and stretch partial ones to full length.</li>
-            <li><b>Reversible.</b> In the 60-second demo, Prompt Shield swaps each value for a placeholder like <code>&lt;PERSON_1&gt;</code>, keeps the key only in page memory, and puts the real values back into the AI's answer locally.</li>
+            <li><b>Reversible.</b> In the 60-second demo, Private AI Chat swaps each value for a placeholder like <code>&lt;PERSON_1&gt;</code>, shows the exact masked request an AI would get, and puts the real values back into the streamed answer locally. The replay sends nothing anywhere.</li>
             <li><b>Same engine everywhere.</b> The Python package (<code>pip install scrubpii</code>), a logging filter, a GitHub Action and a browser extension share the model and rules. <a href="pii-benchmark/">How it's measured →</a></li>
           </ol>
         </details>
@@ -103,7 +103,7 @@
       <a class="path-card reactive" data-glow href="#projects">
         <small>BUILT BY ME · OPEN SOURCE</small>
         <strong>Things you can use right now</strong>
-        <p>Five privacy tools that find and redact personal data on your own device, plus a SAML &amp; SCIM debugger. Click, paste, try.</p>
+        <p>Privacy tools that find and redact personal data on your own device, from AI chats to scanned images, plus a SAML &amp; SCIM debugger. Click, paste, try.</p>
         <b>See my projects <span>↓</span></b>
       </a>
       <a class="path-card reactive" data-glow href="#work">
@@ -122,12 +122,14 @@
         <div class="flag-copy">
           <small>FLAGSHIP · FREE PRIVACY TOOLS · OPEN SOURCE</small>
           <h3>Privacy tools</h3>
-          <p class="headline">Five free tools that detect and redact personal data on your own device, built on scrubpii, my open-source PII redactor. Browser demos, a Python package and a browser extension.</p>
+          <p class="headline">Free tools that detect and redact personal data on your own device, built on scrubpii, my open-source PII redactor. Browser demos, a Python package and a browser extension.</p>
           <ul class="tool-list">
+            <li><b>Private AI Chat</b> shows the exact masked request an AI sees, then restores real details in its answer.</li>
             <li><b>Prompt Shield</b> hides names and numbers from ChatGPT and Claude, then restores them in the answer.</li>
+            <li><b>Image Redactor</b> blacks out personal data in screenshots and scans, with in-browser OCR and editable boxes.</li>
             <li><b>Log Scrubber</b> cleans logs, with a Python logging filter and a GitHub Action.</li>
             <li><b>Leak Scanner</b> finds personal data in folders, S3 and GCS buckets.</li>
-            <li><b>Fake Data</b> turns real exports into realistic test data.</li>
+            <li><b>Fake Data</b> turns real exports into realistic test data, keeping IDs consistent across linked files.</li>
             <li><b>Paste Guard</b> is a browser extension that warns before you paste PII.</li>
           </ul>
           <div class="code-line"><span>$</span> pip install scrubpii</div>
