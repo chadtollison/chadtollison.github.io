@@ -32,7 +32,7 @@
     <section class="wu-hero">
       <p class="kicker">BENCHMARK NOTES · NOVEMBER 2026 · 7 MIN READ</p>
       <h1>How I built and <em>measured</em> a PII redactor</h1>
-      <p class="lead"><a href="https://pypi.org/project/scrubpii/" target="_blank" rel="noreferrer">scrubpii</a> is my open-source tool for finding and redacting personal data on your own device. This page explains how I test it: which datasets, which configurations, how the scoring works and where the numbers can mislead. It compares against Microsoft Presidio, the most widely used open-source tool for the same job, run in its default setup.</p>
+      <p class="lead"><a href="https://pypi.org/project/scrubpii/" target="_blank" rel="noreferrer">scrubpii</a> is my open-source tool for finding and redacting personal data on your own device. This page explains how I test it: which datasets, which configurations, how the scoring works and where the numbers can mislead. It compares against Microsoft Presidio, the most widely used open-source tool for the same job, in its standard English and per-language setups.</p>
       <div class="wu-stats">
         <div><strong>10</strong><span>public test sets, in 5 languages</span></div>
         <div><strong>22,000+</strong><span>labeled personal-data items scored</span></div>
@@ -43,7 +43,7 @@
         <b>The short version</b>
         <ul>
           <li><strong>The headline metric is strict.</strong> An item only counts as hidden if at least 90% of its characters are redacted, because half a phone number still leaks.</li>
-          <li><strong>F1 is reported but not trusted alone.</strong> In this scorer it counts any overlap, so it can look perfect while data still leaks.</li>
+          <li><strong>Overlap-based F1 is reported but never headlined.</strong> It counts any overlap, so it can look perfect while data still leaks. The headline is a strict F1 built from what was actually hidden.</li>
           <li><strong>Better data beat a bigger model,</strong> and checksums fixed what the model couldn't be sure of.</li>
           <li><strong>It still has gaps,</strong> listed below, starting with unfamiliar financial paperwork.</li>
         </ul>
@@ -52,7 +52,7 @@
 
     <section class="wu" aria-labelledby="h-data">
       <div class="title"><b>01</b><h2 id="h-data">What was measured</h2></div>
-      <p class="wu-p">Ten held-out test sets from public datasets that come with their own answer keys. The model never trained on these texts, and the finance set comes from a source it never saw at all.</p>
+      <p class="wu-p">Ten held-out test sets from public datasets that come with their own answer keys. The model never trained on these texts. It does train on other parts of ai4privacy, Gretel PII and Nemotron-PII; the finance set comes from a source it never saw at all.</p>
       <div class="wu-table" role="region" aria-label="Test sets" tabindex="0">
         <table>
           <thead><tr><th>Test set</th><th>Source</th><th>Language</th><th class="n">Items</th></tr></thead>
@@ -69,7 +69,7 @@
       </div>
       <div class="wu-config">
         <div><b>scrubpii 0.7</b><p>Default install: the 8-bit ONNX model, checksum rules on, 128-token reading windows, minimum confidence 0.5.</p></div>
-        <div><b>Microsoft Presidio</b><p>Default <code>AnalyzerEngine()</code> with spaCy <code>en_core_web_lg</code> and its built-in recognizers, called with <code>language="en"</code> on every set. Presidio supports other languages once you install and configure their models; this run didn't, so the four non-English results show its out-of-the-box behavior, not its best.</p></div>
+        <div><b>Microsoft Presidio</b><p>Default <code>AnalyzerEngine()</code> with its built-in recognizers, run two ways: with spaCy <code>en_core_web_lg</code> on every set, and with each language's own spaCy model on the Spanish, French, German and Italian sets. The results show whichever setup scored higher on each set.</p></div>
         <div><b>Both</b><p>Same texts, same CPU-only GitHub Actions runner, up to 1,000 texts per set (500 for each non-English set).</p></div>
       </div>
     </section>
@@ -78,47 +78,47 @@
       <div class="title"><b>02</b><h2 id="h-fair">How it's scored</h2></div>
       <p class="wu-p">The scorer ignores labels and asks one question: would this text be safe to share? If Presidio calls an address a <code>LOCATION</code> and scrubpii calls it an <code>ADDRESS</code>, both get full credit.</p>
       <div class="wu-metrics">
-        <div class="f1"><small>FULLY HIDDEN</small><p>Share of real personal-data items with at least 90% of their characters redacted. The headline number.</p></div>
-        <div><small>WAS PERSONAL</small><p>Share of finds that landed on real personal data. This catches a tool that redacts everything.</p></div>
-        <div><small>CAUGHT</small><p>Share of items that a find touches at all. Lenient: one character counts.</p></div>
-        <div><small>F1</small><p>Combines caught and was personal. Lenient for the same reason, so it's never the headline.</p></div>
+        <div><small>FULLY HIDDEN</small><p>Share of real personal-data items with at least 90% of their characters redacted.</p></div>
+        <div><small>CHARACTER PRECISION</small><p>Share of redacted characters that really were personal data. This catches a tool that redacts everything.</p></div>
+        <div class="f1"><small>STRICT F1</small><p>Combines fully hidden and character precision. The headline number.</p></div>
+        <div><small>LENIENT METRICS</small><p>Caught, was personal and their F1 count any overlap, even one character. In the full table, never headlined.</p></div>
       </div>
       <aside class="wu-warn" aria-label="Caveat about F1">
         <b>Overlap-based F1 doesn't guarantee redaction</b>
-        <p>My first charts led with F1. A review showed why that isn't enough: a deliberately broken detector that marks one character of each email gets a perfect F1 from this scorer, while fully hidden correctly shows zero. So every chart on this page uses fully hidden, and F1 only appears where I describe how a number changed during development.</p>
+        <p>My first charts led with F1. A review showed why that isn't enough: a deliberately broken detector that marks one character of each email gets a perfect F1 from this scorer, while fully hidden correctly shows zero. So the headline is strict F1, built from fully hidden and character precision, and the lenient F1 only appears where I describe how a number changed during development.</p>
       </aside>
       <p class="wu-p">Anyone can rerun it: <a href="https://github.com/chadtollison/privacy-tools/blob/main/training/compare.py" target="_blank" rel="noreferrer">the scoring code</a> and <a href="https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md" target="_blank" rel="noreferrer">the full results, with every metric</a> are public.</p>
     </section>
 
     <section class="wu" aria-labelledby="h-score">
       <div class="title"><b>03</b><h2 id="h-score">Results</h2></div>
-      <p class="wu-p">Share of personal data fully hidden, per test set. Read the non-English rows with the configuration note above in mind.</p>
+      <p class="wu-p">Strict F1 per test set. For each set, Presidio is shown in whichever of its two setups scored higher.</p>
       <figure class="bench wu-chart in" aria-labelledby="cap-score">
-        <figcaption id="cap-score"><small>PERSONAL DATA FULLY HIDDEN · HIGHER IS BETTER</small><span><i class="k-me"></i>scrubpii 0.7 <i class="k-them"></i>Presidio, default setup</span></figcaption>
+        <figcaption id="cap-score"><small>STRICT F1 · HIGHER IS BETTER</small><span><i class="k-me"></i>scrubpii 0.7 <i class="k-them"></i>Presidio, better setup</span></figcaption>
         <div class="bench-rows">
           <!-- chart:score -->
-          <div class="brow" style="--a:99.5%;--b:66.8%"><span>ai4privacy, English</span><div><i class="me"><b>99.5%</b></i><i class="them"><b>67%</b></i></div></div>
-          <div class="brow" style="--a:99.0%;--b:51.5%"><span>ai4privacy, Spanish <em>Presidio in English mode</em></span><div><i class="me"><b>99%</b></i><i class="them"><b>52%</b></i></div></div>
-          <div class="brow" style="--a:98.3%;--b:57.7%"><span>ai4privacy, French <em>Presidio in English mode</em></span><div><i class="me"><b>98%</b></i><i class="them"><b>58%</b></i></div></div>
-          <div class="brow" style="--a:97.2%;--b:65.2%"><span>ai4privacy, German <em>Presidio in English mode</em></span><div><i class="me"><b>97%</b></i><i class="them"><b>65%</b></i></div></div>
-          <div class="brow" style="--a:98.4%;--b:58.0%"><span>ai4privacy, Italian <em>Presidio in English mode</em></span><div><i class="me"><b>98%</b></i><i class="them"><b>58%</b></i></div></div>
-          <div class="brow" style="--a:99.2%;--b:75.0%"><span>Gretel PII</span><div><i class="me"><b>99%</b></i><i class="them"><b>75%</b></i></div></div>
-          <div class="brow" style="--a:98.2%;--b:78.1%"><span>Medical records</span><div><i class="me"><b>98%</b></i><i class="them"><b>78%</b></i></div></div>
-          <div class="brow" style="--a:97.6%;--b:76.2%"><span>Support tickets, emails, chats</span><div><i class="me"><b>98%</b></i><i class="them"><b>76%</b></i></div></div>
-          <div class="brow" style="--a:95.5%;--b:59.6%"><span>Logs &amp; config files</span><div><i class="me"><b>96%</b></i><i class="them"><b>60%</b></i></div></div>
-          <div class="brow" style="--a:77.6%;--b:56.4%"><span>Finance documents <em>source never seen in training</em></span><div><i class="me"><b>78%</b></i><i class="them"><b>56%</b></i></div></div>
+          <div class="brow" style="--a:98.7%;--b:76.1%"><span>ai4privacy, English</span><div><i class="me"><b>.99</b></i><i class="them"><b>.76</b></i></div></div>
+          <div class="brow" style="--a:98.4%;--b:79.4%"><span>ai4privacy, Spanish <em>Presidio with its Spanish model</em></span><div><i class="me"><b>.98</b></i><i class="them"><b>.79</b></i></div></div>
+          <div class="brow" style="--a:98.6%;--b:74.0%"><span>ai4privacy, French <em>Presidio with its French model</em></span><div><i class="me"><b>.99</b></i><i class="them"><b>.74</b></i></div></div>
+          <div class="brow" style="--a:97.1%;--b:74.8%"><span>ai4privacy, German <em>Presidio with its German model</em></span><div><i class="me"><b>.97</b></i><i class="them"><b>.75</b></i></div></div>
+          <div class="brow" style="--a:98.2%;--b:78.6%"><span>ai4privacy, Italian <em>Presidio with its Italian model</em></span><div><i class="me"><b>.98</b></i><i class="them"><b>.79</b></i></div></div>
+          <div class="brow" style="--a:98.9%;--b:77.7%"><span>Gretel PII</span><div><i class="me"><b>.99</b></i><i class="them"><b>.78</b></i></div></div>
+          <div class="brow" style="--a:98.8%;--b:74.0%"><span>Medical records</span><div><i class="me"><b>.99</b></i><i class="them"><b>.74</b></i></div></div>
+          <div class="brow" style="--a:98.5%;--b:75.1%"><span>Support tickets, emails, chats</span><div><i class="me"><b>.98</b></i><i class="them"><b>.75</b></i></div></div>
+          <div class="brow" style="--a:96.7%;--b:65.6%"><span>Logs &amp; config files</span><div><i class="me"><b>.97</b></i><i class="them"><b>.66</b></i></div></div>
+          <div class="brow" style="--a:82.0%;--b:48.2%"><span>Finance documents <em>source never seen in training</em></span><div><i class="me"><b>.82</b></i><i class="them"><b>.48</b></i></div></div>
           <!-- /chart:score -->
         </div>
-        <p class="bench-note">At least 90% of an item's characters redacted. Up to 1,000 texts per set. <a href="https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md" target="_blank" rel="noreferrer">Full results table ↗</a></p>
+        <p class="bench-note">Strict F1 combines items at least 90% redacted with character precision. Up to 1,000 texts per set. <a href="https://github.com/chadtollison/privacy-tools/blob/main/benchmarks/compare.md" target="_blank" rel="noreferrer">Full results table ↗</a></p>
       </figure>
-      <p class="wu-p">Precision matters too, or a tool could score well by redacting everything. On the English set, 99% of scrubpii's finds were real personal data, against 91% for Presidio's.</p>
+      <p class="wu-p">Precision matters too, or a tool could score well by redacting everything. On the English set, 99.5% of the characters scrubpii redacted were real personal data, against 88.5% for Presidio.</p>
       <p class="wu-p">By type on the English set, the differences are mostly in things a pattern can't describe: names, street addresses, phone numbers written in unusual ways, and ID numbers. Emails are fully hidden by both.</p>
       <figure class="bench wu-chart in" aria-labelledby="cap-type">
-        <figcaption id="cap-type"><small>FULLY HIDDEN BY TYPE, AI4PRIVACY ENGLISH</small><span><i class="k-me"></i>scrubpii <i class="k-them"></i>Presidio, default setup</span></figcaption>
+        <figcaption id="cap-type"><small>FULLY HIDDEN BY TYPE, AI4PRIVACY ENGLISH</small><span><i class="k-me"></i>scrubpii <i class="k-them"></i>Presidio, English setup</span></figcaption>
         <div class="bench-rows">
           <!-- chart:types -->
           <div class="brow" style="--a:99.8%;--b:74.8%"><span>Names <em>848 items</em></span><div><i class="me"><b>99.8%</b></i><i class="them"><b>75%</b></i></div></div>
-          <div class="brow" style="--a:99.1%;--b:44.8%"><span>Street addresses <em>319 items</em></span><div><i class="me"><b>99%</b></i><i class="them"><b>45%</b></i></div></div>
+          <div class="brow" style="--a:91.5%;--b:44.8%"><span>Street addresses <em>319 items</em></span><div><i class="me"><b>92%</b></i><i class="them"><b>45%</b></i></div></div>
           <div class="brow" style="--a:100.0%;--b:48.5%"><span>Phone numbers <em>171 items</em></span><div><i class="me"><b>100%</b></i><i class="them"><b>48%</b></i></div></div>
           <div class="brow" style="--a:99.1%;--b:49.5%"><span>ID numbers <em>109 items</em></span><div><i class="me"><b>99%</b></i><i class="them"><b>50%</b></i></div></div>
           <div class="brow" style="--a:100.0%;--b:100.0%"><span>Emails <em>123 items</em></span><div><i class="me"><b>100%</b></i><i class="them"><b>100%</b></i></div></div>
@@ -129,9 +129,9 @@
 
     <section class="wu" aria-labelledby="h-moved">
       <div class="title"><b>04</b><h2 id="h-moved">What moved the numbers</h2></div>
-      <p class="wu-p">I tracked every change against the hardest set: financial documents from a source the model never trained on. Long, dense and full of numbers that look personal but aren't. During development I tracked F1, so this chart uses it; on the strict score, the final version fully hides 78% of items here.</p>
+      <p class="wu-p">I tracked every change against the hardest set: financial documents from a source the model never trained on. Long, dense and full of numbers that look personal but aren't. During development I tracked F1, so this chart uses it; on the strict score, the final version fully hides 80% of items here, with a strict F1 of 0.82.</p>
       <figure class="wu-steps wu-chart" aria-labelledby="cap-steps">
-        <figcaption id="cap-steps"><small>F1 ON UNSEEN FINANCE DOCUMENTS, AFTER EACH CHANGE</small><span><i class="k-me"></i>scrubpii</span></figcaption>
+        <figcaption id="cap-steps"><small>OVERLAP F1 ON UNSEEN FINANCE DOCUMENTS, AFTER EACH CHANGE</small><span><i class="k-me"></i>scrubpii</span></figcaption>
         <div class="steps-plot">
           <div class="step" style="--v:70%"><b>.70</b><i></i><span>v2<em>generated sentences</em></span></div>
           <div class="step dip" style="--v:65%"><b>.65</b><i></i><span>v3<em>real data, 500k examples</em></span></div>
@@ -156,7 +156,7 @@
         </li>
         <li class="fail">
           <h3>The bigger model lost</h3>
-          <p>I tried DeBERTa-v3, a newer and larger model that usually wins on paper. It fully hid <strong>52% of English personal data against 99%</strong> for the small DistilBERT model, and ran about 2.5 times slower. I kept the small one. Measuring before switching saved me from shipping a worse product that sounded better.</p>
+          <p>I tried DeBERTa-v3, a newer and larger model that usually wins on paper. It <strong>fully hid about half of the English personal data, against nearly all</strong> for the small DistilBERT model, and ran about 2.5 times slower. I kept the small one. Measuring before switching saved me from shipping a worse product that sounded better.</p>
         </li>
         <li>
           <h3>Shipping small mattered as much as accuracy</h3>
@@ -182,7 +182,7 @@
       <div class="wu-honest">
         <div><b>Finance isn't solved</b><p>On unfamiliar financial paperwork, about one item in five isn't fully hidden. That's the next thing to fix.</p></div>
         <div><b>SSNs and passports</b><p>Presidio fully hid every SSN and passport number in the English set; scrubpii hid 94% and 96%. Small groups, 18 and 24 items, but a miss is a miss.</p></div>
-        <div><b>Default configurations</b><p>Presidio is configurable: language models, custom recognizers, tuned thresholds. This compares defaults, which is what most people start with, not what a tuned deployment can reach.</p></div>
+        <div><b>Standard configurations</b><p>Presidio is configurable: custom recognizers, tuned thresholds, other NLP engines. This compares its standard English and per-language setups, which is what most people start with, not what a tuned deployment can reach.</p></div>
         <div><b>Synthetic text</b><p>Most test sets are synthetic or semi-synthetic. Real documents are messier, which is why the never-seen finance set is the one I watch.</p></div>
       </div>
     </section>
