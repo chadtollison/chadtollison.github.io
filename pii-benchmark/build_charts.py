@@ -99,6 +99,9 @@ def put(path, name, body):
 
 def main():
     res = json.loads(Path(sys.argv[1]).read_text())["results"]
+    first = next(iter(next(iter(res.values())).values()))
+    if "covered_90" not in first:
+        sys.exit("this results file predates exact coverage: its fully_hidden used a 90% rule. Rerun the benchmark.")
     put(HERE / "index.html", "score", score_rows(res, " " * 10))
     put(HERE / "index.html", "types", type_rows(res, " " * 10))
 
