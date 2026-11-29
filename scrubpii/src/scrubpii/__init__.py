@@ -17,6 +17,7 @@ runs start fast and work offline.
 from __future__ import annotations
 
 import hashlib
+import unicodedata
 import ipaddress
 import os
 import re
@@ -28,7 +29,7 @@ __all__ = ["Entity", "find", "find_many", "redact", "redact_many", "tokenize", "
            "redact_json", "redact_csv", "redact_dataframe", "Guard",
            "add_rule", "add_words", "allow", "teach", "understand", "clear_rules", "load_rules", "rules", "audit", "audit_markdown",
            "ScrubFilter", "scrub_logs"]
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 
 # The model to use: a Hugging Face repo or a local folder. SCRUBPII_MODEL overrides it.
 MODEL_ID = os.environ.get("SCRUBPII_MODEL") or "ChadTollison/pii-distilbert-v5"
@@ -69,8 +70,31 @@ AREA_CODES = frozenset((Path(__file__).parent / "area_codes.txt").read_text().sp
 PHONE_RE = re.compile(r"(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b")
 IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b")
 API_KEY_RE = re.compile(
-    r"\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{32,}|AKIA[0-9A-Z]{16}"
-    r"|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35})")
+    r"\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|sk-ant-[A-Za-z0-9_-]{32,}|sk-(?:proj-)?[A-Za-z0-9_-]{32,}"
+    r"|(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}"
+    r"|npm_[A-Za-z0-9]{36}|hf_[A-Za-z0-9]{30,}|shp(?:at|ss|ca)_[a-fA-F0-9]{32}|xox[abprs]-[A-Za-z0-9-]{20,}"
+    r"|AIza[0-9A-Za-z_-]{35}|SG\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}"
+    r"|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})")
+# Secrets written as key=value or "key": "value" (passwords, tokens, client secrets).
+SECRET_KV_RE = re.compile(
+    r"(?i)\b(?:pass(?:word|wd|phrase)?|pwd|secret|client_?secret|api_?key|apikey|access_?key|secret_?key|access_?token"
+    r"|auth_?token|refresh_?token|private_?key|token)[\"']?\s*[:=]\s*[\"']?"
+    r"(?P<v>(?![\[<{*•]|\$\{|null\b|none\b|true\b|false\b|undefined\b|redacted\b|xxx)[^\s\"',;&<>]{4,})")
+BEARER_RE = re.compile(r"\b(?:Bearer|Basic|Token)\s+(?P<v>[A-Za-z0-9._~+/-]{16,}=*)")
+URL_PASS_RE = re.compile(r"(?i)\b[a-z][a-z0-9+.-]{1,20}://[^\s:@/]{1,64}:(?P<v>[^\s@/]{3,128})@")
+PEM_RE = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]+?-----END (?:[A-Z]+ )*PRIVATE KEY-----")
+# Key hints in logs and JSON: user=jalvarez, "name": "Priya Raman".
+USER_KV_RE = re.compile(r"\b(?:user(?:_?name)?|login|uid|owner|assignee|author|handle)[\"']?\s*[:=]\s*[\"']?"
+                        r"(?P<v>[A-Za-z][A-Za-z0-9._-]{2,31})(?![A-Za-z0-9._-]*@)(?=[\"'\s,;&)}\]]|$)")
+_UP, _LO = r"[A-ZÀ-ÖØ-Þ]", r"[^\W\d_'’-]"
+_WORD = _UP + r"(?:[^\W\d_]|['’-])+"
+NAME_KV_RE = re.compile(
+    r"\b(?:(?:full|first|last|given|family|display|customer|contact|patient|employee)_?name)[\"']?\s*[:=]\s*[\"']?"
+    r"(?P<v>" + _WORD + r"(?: " + _WORD + r"){0,3})(?=[\"'\s,;&)}\]]|$)"
+    r"|\bname[\"']?\s*[:=]\s*[\"']?(?P<v2>" + _WORD + r"(?: " + _WORD + r"){1,3})(?=[\"'\s,;&)}\]]|$)")
+PROFILE_RE = re.compile(r"(?i)(?:https?://)?(?:www\.)?(?:linkedin\.com/in|facebook\.com|instagram\.com|twitter\.com|x\.com"
+                        r"|tiktok\.com/@|threads\.net/@)/?[A-Za-z0-9_.-]{1,60}[A-Za-z0-9_-]")
+MAC_RE = re.compile(r"\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b")
 CARD_RE = re.compile(r"\b[2-6]\d{3}(?:[ -]?\d){9,15}\b")
 SSN_RE = re.compile(r"(?<![\w.])\d{3}([-. ])\d{2}\1\d{4}(?!\w|\.\d)")
 SSN_BARE_RE = re.compile(r"(?i)(?:ssn|social security(?: number| no\.?)?)\W{0,12}(\d{9})\b")
@@ -94,6 +118,18 @@ def dea_ok(s: str) -> bool:
     """DEA registration number: (d1+d3+d5) + 2*(d2+d4+d6) ends in d7."""
     d = [int(c) for c in s[2:]]
     return len(d) == 7 and (d[0] + d[2] + d[4] + 2 * (d[1] + d[3] + d[5])) % 10 == d[6]
+
+
+_NOT_USERS = {"id", "null", "none", "anonymous", "guest", "system", "root", "admin", "unknown", "true", "false"}
+
+
+def secret_ok(s: str) -> bool:
+    """A real-looking secret value, not code ("input.value", "getToken()") or a number."""
+    if re.fullmatch(r"\d{1,6}", s) or re.search(r"[()]|^\$", s):
+        return False
+    if re.match(r"(?i)(?:process|os|env|config|settings|self|this|input|req|request|args|params|form)\.", s):
+        return False
+    return not re.fullmatch(r"[A-Za-z_]\w*\.[A-Za-z_][\w.]*", s)
 
 
 def ip_ok(s: str) -> bool:
@@ -164,6 +200,8 @@ def us_phone_ok(s: str) -> bool:
     d = re.sub(r"\D", "", s)
     if len(d) == 11 and d[0] == "1":
         d = d[1:]
+    if d in ("2147483647", "4294967295"):       # the largest 32-bit numbers, everywhere in code
+        return False
     return len(d) == 10 and d[:3] in AREA_CODES and d[3] in "23456789"
 
 
@@ -461,29 +499,54 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
               ("PHONE", PHONE_RE, "context", "phone-shaped number after 'phone', 'call' or 'contact'"),
               ("IBAN", IBAN_RE, iban_ok, "IBAN checksum"),
               ("API_KEY", API_KEY_RE, lambda s: True, "known API key format"),
+              ("PRIVATE_KEY", PEM_RE, lambda s: True, "a private key block"),
+              ("PASSWORD", SECRET_KV_RE, secret_ok, "a value after 'password', 'secret' or 'token'"),
+              ("API_KEY", BEARER_RE, lambda s: bool(re.search(r"\d", s) and re.search(r"[A-Za-z]", s)), "a bearer token"),
+              ("PASSWORD", URL_PASS_RE, lambda s: True, "a password inside a link"),
               ("CREDIT_CARD", CARD_RE, luhn_ok, "card number with valid Luhn checksum"),
               ("SSN", SSN_RE, ssn_ok, "valid SSN format"),
               ("SSN", SSN_BARE_RE, ssn_ok, "9 digits right after 'SSN'"),
-              ("EMAIL", SHAPES["EMAIL"], lambda s: True, "email address format"),
-              ("IP_ADDRESS", SHAPES["IP_ADDRESS"], ip_ok, "valid IP address"),
+              ("EMAIL", SHAPES["EMAIL"], "email", "email address format"),
+              ("IP_ADDRESS", SHAPES["IP_ADDRESS"], "ipv4", "valid IP address"),
               ("IP_ADDRESS", IPV6_RE, ip_ok, "valid IPv6 address"),
+              ("MAC_ADDRESS", MAC_RE, lambda s: True, "MAC address format"),
+              ("PROFILE_URL", PROFILE_RE, lambda s: not re.search(r"(?i)/(?:home|login|share|intent|search|explore|hashtag)/?$", s),
+               "a social media profile link"),
               ("DATE_OF_BIRTH", DOB_RE, lambda s: True, "a date right after 'born' or 'DOB'"),
               ("ID_NUMBER", NPI_RE, npi_ok, "NPI (provider number) with a valid check digit"),
               ("ID_NUMBER", MBI_RE, lambda s: True, "Medicare Beneficiary Identifier format"),
-              ("ID_NUMBER", DEA_RE, dea_ok, "DEA registration number with a valid check digit")]
+              ("ID_NUMBER", DEA_RE, dea_ok, "DEA registration number with a valid check digit"),
+              ("USERNAME", USER_KV_RE, lambda s: s.lower() not in _NOT_USERS, "a value after 'user='"),
+              ("PERSON", NAME_KV_RE, lambda s: s not in ("Null", "None", "Unknown", "Test", "Default"), "a value after 'name='")]
+    soft = (USER_KV_RE, NAME_KV_RE)          # key hints never override what the model or a stronger rule found
+    exact = (URL_PASS_RE,)                   # only the password, not the whole link the model may have marked
     for typ, rx, ok, why in checks:
         for m in rx.finditer(text):
             g = 1 if rx in (SSN_BARE_RE, DOB_RE, NPI_RE) else 0
+            if "v" in rx.groupindex:
+                g = "v" if m.group("v") is not None else "v2"
             ms, me = m.start(g), m.end(g)
             if ok == "context":
                 if not phone_context(text, ms):
+                    continue
+            elif ok == "email":
+                if re.search(r"://[^\s@/]*$", text[max(0, ms - 80):ms]):    # user:password@host is not an email
+                    continue
+            elif ok == "ipv4":
+                if not ip_ok(m.group(g)) or re.search(r"(?i)\b(?:v|ver|version)\.?\s?$", text[max(0, ms - 9):ms]) \
+                        or text[me:me + 2][:1] == "." and text[me + 1:me + 2].isdigit():
                     continue
             elif not ok(m.group(g)):
                 continue
             hits = [e for e in ents if e.start < me and e.end > ms]
             if not hits:
                 ents.append(Entity(typ, m.group(g), ms, me, 1.0, why, "rule"))
+                continue
+            if rx in soft:
+                continue
             for e in hits:
+                if e.source == "rule":     # an earlier, more specific rule already settled this one
+                    continue
                 # Phone, card and SSN rules only relabel the model's find when
                 # its own label fails its check (e.g. "card number" that fails Luhn).
                 if typ in ("PHONE", "CREDIT_CARD", "SSN", "EMAIL", "IP_ADDRESS") and e.type != typ and _valid(e):
@@ -492,8 +555,28 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                     continue
                 e.type, e.rule, e.score = typ, why, 1.0
                 e.source = "model+rule" if e.source == "model" else e.source
-                e.start, e.end = min(e.start, ms), max(e.end, me)
+                if rx in exact:
+                    e.start, e.end = ms, me
+                else:
+                    e.start, e.end = min(e.start, ms), max(e.end, me)
                 e.text = text[e.start:e.end]
+    # Names the model missed but the text gives away: "Sarah Johnson" next to
+    # sarah.johnson@..., and every other mention of a name already found.
+    def add_name(a: int, b: int, why: str) -> None:
+        if not any(e.start < b and e.end > a for e in ents):
+            ents.append(Entity("PERSON", text[a:b], a, b, 1.0, why, "rule"))
+    for e in [e for e in ents if e.type == "EMAIL"]:
+        parts = [p for p in re.split(r"[._-]+", e.text.split("@")[0]) if re.fullmatch(r"[^\W\d_]{2,}", p)]
+        if not 2 <= len(parts) <= 3:
+            continue
+        for m in re.finditer(r"(?<![^\W\d_])" + r"\s+".join(map(re.escape, parts)) + r"(?![^\W\d_])", text, re.I):
+            if all(w[:1].isupper() for w in m.group().split()):
+                add_name(m.start(), m.end(), "the same name as in an email address")
+    for e in [e for e in ents if e.type == "PERSON" and e.source == "model" and e.score >= 0.5]:
+        if len(e.text) < 3 or not e.text[:1].isupper():
+            continue
+        for m in re.finditer(r"(?<!\w)" + re.escape(e.text) + r"(?!\w)", text):
+            add_name(m.start(), m.end(), "the same name found elsewhere in the text")
     ents.sort(key=lambda e: (e.start, -e.end))
     kept: List[Entity] = []
     for e in ents:
@@ -505,7 +588,25 @@ def _rules(ents: List[Entity], text: str) -> List[Entity]:
                 k.end, k.text = e.end, text[k.start:e.end]
             continue
         kept.append(e)
-    return kept
+    # "1600 Pennsylvania Ave NW, Washington" + "DC 20500" is one address.
+    i = len(kept) - 1
+    while i > 0:
+        a, b = kept[i - 1], kept[i]
+        if a.type == b.type == "ADDRESS" and re.fullmatch(r"[ ,]{1,3}", text[a.end:b.start]):
+            a.end, a.text, a.score = b.end, text[a.start:b.end], min(a.score, b.score)
+            del kept[i]
+        i -= 1
+    for e in kept:
+        # A secret or username grown over its key ("password=hunter2") keeps only the value.
+        kv = re.match(r"[A-Za-z_][\w.-]{0,40}[\"']?\s*[:=](?!//)\s*[\"']?(?=\S)", e.text)
+        if kv and re.search(r"PASSWORD|SECRET|API|USER|TOKEN", e.type) and len(e.text) > kv.end() + 2:
+            e.start += kv.end()
+        while e.end > e.start and text[e.end - 1] in "\"'`" and text[e.start] not in "\"'`":
+            e.end -= 1
+        e.text = text[e.start:e.end]
+    # Model guesses too short to be personal data ("Q3", "B", "12").
+    return [e for e in kept if not (e.source == "model" and e.type == "ADDRESS"
+                                    and (len(e.text) <= 3 or re.fullmatch(r"(?i)Q[1-4]|[A-Z]?\d{1,3}[A-Z]?", e.text)))]
 
 
 def find(text: str, min_score: float = 0.5, model: str = MODEL_ID, fast: bool = False) -> List[Entity]:
@@ -568,10 +669,18 @@ def find_many(texts: List[str], min_score: float = 0.5, model: str = MODEL_ID, b
 
 
 # ---------------------------------------------------------------- redaction
-_FIRST = ["Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jamie", "Avery", "Quinn", "Rowan", "Drew", "Skyler"]
-_LAST = ["Rivera", "Brooks", "Hayes", "Bennett", "Foster", "Reed", "Parker", "Ellis", "Price", "Shaw", "Lane", "Cole"]
-_CARDS = ["4111 1111 1111 1111", "5500 0000 0000 0004", "3782 822463 10005", "6011 1111 1111 1117"]
-_STREETS = ["Example Street", "Sample Avenue", "Placeholder Road", "Fictional Lane", "Demo Drive"]
+_FIRST = ["Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jamie", "Avery", "Quinn", "Rowan", "Drew", "Skyler",
+          "Harper", "Elliot", "Reese", "Parker", "Sage", "Logan", "Emerson", "Hayden", "Kendall", "Blake", "Cameron", "Dakota",
+          "Finley", "Jesse", "Kai", "Marlowe", "Noel", "Oakley", "Peyton", "Remy", "Sasha", "Tatum", "Wren", "Ari",
+          "Ellis", "Frankie", "Greer", "Indy", "Jules", "Lane", "Micah", "Nico", "Phoenix", "Robin", "Shay", "Toby"]
+_LAST = ["Rivera", "Brooks", "Hayes", "Bennett", "Foster", "Reed", "Parker", "Ellis", "Morgan", "Price", "Shaw", "Lane",
+         "Carter", "Delgado", "Fischer", "Garrison", "Holloway", "Ibarra", "Jensen", "Kowalski", "Lindqvist", "Mercer", "Navarro", "Okafor",
+         "Pennington", "Quintero", "Rasmussen", "Sandoval", "Thornton", "Underwood", "Vasquez", "Whitaker", "Yamada", "Zimmerman", "Abbott", "Calloway",
+         "Donovan", "Esposito", "Fairbanks", "Gallagher", "Hendricks", "Iverson", "Keller", "Lowell", "Montague", "Nakamura", "Ostrowski", "Prescott"]
+_CARDS = ["4111 1111 1111 1111", "5500 0000 0000 0004", "3782 822463 10005", "6011 1111 1111 1117",
+          "4012 8888 8888 1881", "5105 1051 0510 5100", "3714 496353 98431", "6011 0009 9013 9424"]   # public test numbers
+_STREETS = ["Maple", "Cedar", "Willow", "Harbor", "Juniper", "Lakeview", "Sycamore", "Birch", "Orchard", "Highland", "Meadow", "Ridge"]
+_SUFFIX = ["Street", "Avenue", "Road", "Lane", "Drive", "Court", "Way", "Place"]
 _IBANS = ["GB82 WEST 1234 5698 7654 32", "DE89 3704 0044 0532 0130 00", "FR14 2004 1010 0505 0001 3M02 606"]
 
 
@@ -579,44 +688,157 @@ def _h(s: str) -> int:
     return int(hashlib.sha256(s.encode()).hexdigest()[:12], 16)
 
 
+def _into_shape(shape: str, digits: str) -> str:
+    """Put new digits into the old value's layout: (415) 555-0198 stays (xxx) xxx-xxxx."""
+    it = iter(digits)
+    return re.sub(r"\d", lambda m: next(it, "0"), shape)
+
+
+def _shuffle_digits(text: str, h: int) -> str:
+    out = []
+    for c in text:
+        if c.isdigit():
+            h = (h * 6364136223846793005 + 1442695040888963407) % 2**64
+            out.append(str((h >> 33) % 10))
+        else:
+            out.append(c)
+    return "".join(out)
+
+
 def fake_for(e: Entity) -> str:
-    """A realistic but harmless stand-in. The same input always gets the same fake."""
+    """A realistic but harmless stand-in that keeps the original's format.
+    The same input always gets the same fake (see _apply for uniqueness within a text)."""
     h = _h(e.type + "|" + e.text)
-    first, last = _FIRST[h % 12], _LAST[(h >> 8) % 12]
-    same = lambda x: re.sub(r"\s", "", x) == re.sub(r"\s", "", e.text)
+    first, last = _FIRST[h % len(_FIRST)], _LAST[(h >> 8) % len(_LAST)]
+    digits = re.sub(r"\D", "", e.text)
     if e.type == "PERSON":
         return f"{first} {last}" if " " in e.text.strip() else first
     if e.type == "EMAIL":
         return f"{first}.{last}@example.com".lower()
+    if e.type == "USERNAME":
+        return f"{first}{last}{h % 100}".lower()
     if e.type == "PHONE":
-        return f"(202) 555-01{h % 100:02d}"                        # 555-0100..0199 are reserved for fiction
+        tail = f"55501{h % 100:02d}"                                   # 555-0100..0199 are reserved for fiction
+        area = f"{200 + (h >> 5) % 700}"
+        area = area[0] + ("2" if area[1] == "1" else area[1]) + area[2]
+        if len(digits) == 10:
+            return _into_shape(e.text, area + tail)
+        if len(digits) == 11 and digits[0] == "1":
+            return _into_shape(e.text, "1" + area + tail)
+        return "(202) 555-01%02d" % (h % 100) if len(digits) < 7 else _shuffle_digits(e.text, h)
     if e.type == "SSN":
-        return f"9{h % 100:02d}-{(h >> 7) % 90 + 10}-{(h >> 3) % 9000 + 1000}"   # SSNs never start with 9
+        fake = f"9{h % 100:02d}{(h >> 7) % 90 + 10}{(h >> 3) % 9000 + 1000}"  # SSNs never start with 9
+        return _into_shape(e.text if len(digits) == 9 else "000-00-0000", fake)
     if e.type == "CREDIT_CARD":
-        c = [x for x in _CARDS if not same(x)]
-        return c[h % len(c)]
+        c = [x for x in _CARDS if re.sub(r"\D", "", x) != digits]
+        same = [x for x in c if len(re.sub(r"\D", "", x)) == len(digits)] or c
+        pick = same[h % len(same)]
+        fd = re.sub(r"\D", "", pick)
+        return _into_shape(e.text, fd) if len(fd) == len(digits) else pick
     if e.type == "IP_ADDRESS":
-        return f"203.0.113.{h % 254 + 1}"                          # documentation-only range
+        return f"2001:db8::{h % 65535:x}" if ":" in e.text else f"203.0.113.{h % 254 + 1}"   # documentation-only ranges
+    if e.type == "MAC_ADDRESS":
+        return f"00:00:5e:00:53:{h % 256:02x}".replace(":", "-" if "-" in e.text else ":")
     if e.type == "IBAN":
-        c = [x for x in _IBANS if not same(x)]
+        c = [x for x in _IBANS if re.sub(r"\s", "", x) != re.sub(r"\s", "", e.text)]
         return c[h % len(c)]
     if e.type == "PASSPORT":
         return f"X{h % 10**8:08d}"
     if e.type == "DRIVER_LICENSE":
         return f"D{h % 10**7:07d}"
-    if e.type == "API_KEY":
+    if e.type in ("API_KEY", "SECRET"):
         return f"sk_example_{h:016x}"[:27]
     if e.type == "ADDRESS":
-        return f"{h % 900 + 100} {_STREETS[h % len(_STREETS)]}"
+        return f"{h % 9000 + 100} {_STREETS[(h >> 3) % len(_STREETS)]} {_SUFFIX[(h >> 7) % len(_SUFFIX)]}"
     if e.type == "ID_NUMBER":
-        return f"ID-{h % 10**8:08d}"
+        return _shuffle_digits(e.text, h) if digits else f"ID-{h % 10**8:08d}"
     if e.type == "DATE_OF_BIRTH":
-        return f"01/01/{1950 + h % 50}"
-    if e.type == "USERNAME":
-        return f"user{h % 10**5:05d}"
+        y, mo, dd = 1950 + h % 50, 1 + (h >> 4) % 12, 1 + (h >> 9) % 28
+        m = re.fullmatch(r"(\d{4})([/.-])(\d{1,2})\2(\d{1,2})", e.text)
+        if m:
+            return f"{y}{m[2]}{mo:02d}{m[2]}{dd:02d}"
+        m = re.fullmatch(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})", e.text)
+        if m:
+            yy = str(y)[2:] if len(m[4]) == 2 else str(y)
+            return f"{dd:02d}{m[2]}{mo:02d}{m[2]}{yy}" if int(m[1]) > 12 else f"{mo:02d}{m[2]}{dd:02d}{m[2]}{yy}"
+        return f"{mo:02d}/{dd:02d}/{y}"
     if e.type == "PASSWORD":
         return "********"
+    if e.type == "PRIVATE_KEY":
+        return "-----BEGIN PRIVATE KEY-----\n(removed)\n-----END PRIVATE KEY-----"
+    if e.type == "PROFILE_URL":
+        return f"https://example.com/@{first}{last}".lower()
     return f"[{e.type}]"
+
+
+def _email_like(email: str, real_name: str, fake_name: str) -> Optional[str]:
+    """A stand-in email in the real one's pattern (maria.lopez, lopez_maria, mlopez, marial),
+    made from the person's stand-in name. None if the address isn't made from the name."""
+    def plain(x: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFD", x.lower()) if not unicodedata.combining(c))
+    local = plain(email.split("@")[0])
+    letters = re.sub(r"[^a-z]", "", local)
+    sep = (re.search(r"[._-]", local) or [""])[0]
+    rp = re.sub(r"[^a-z ]", "", plain(real_name)).split()
+    fp = re.sub(r"[^a-z ]", "", plain(fake_name)).split()
+    if len(rp) < 2 or not fp:
+        return None
+    a, b, fa, fb = rp[0], rp[-1], fp[0], fp[-1]
+    if a == b:
+        return None
+    if len(a) > 2 and len(b) > 2 and a in letters and b in letters:
+        fl = fa + sep + fb if letters.index(a) <= letters.index(b) else fb + sep + fa
+    elif len(b) > 2 and letters == a[0] + b:
+        fl = fa[0] + (sep if len(re.sub(r"\d+$", "", local)) > len(letters) else "") + fb
+    elif len(a) > 2 and letters == a + b[0]:
+        fl = fa + fb[0]
+    elif len(a) > 2 and letters == a:
+        fl = fa
+    else:
+        return None
+    return f"{fl}@example.com"
+
+
+class _Fakes:
+    """Stand-ins for one text (or one key): the same real value always gets the same
+    fake, two different values never share one, a lone first name gets the first name
+    of that person's stand-in, and a person's email is made from their stand-in."""
+
+    def __init__(self) -> None:
+        self.real_to_fake: Dict[str, str] = {}
+        self.used: Dict[str, str] = {}
+        self.people: Dict[str, str] = {}
+
+    def get(self, e: Entity) -> str:
+        real = e.text
+        if real in self.real_to_fake:
+            return self.real_to_fake[real]
+        fake = None
+        if e.type == "PERSON" and " " not in real.strip():
+            for r, f in self.people.items():
+                if r.split()[0] == real.strip():
+                    fake = f.split()[0]
+                elif r.split()[-1] == real.strip():
+                    fake = f.split()[-1]
+                if fake:
+                    break
+        if fake is None and e.type == "EMAIL":
+            for r, f in self.people.items():
+                cand = _email_like(real, r, f)
+                if cand and cand not in self.used:
+                    fake = cand
+                    break
+        salt = 0
+        while fake is None or (fake in self.used and self.used[fake] != real) or fake == real:
+            fake = fake_for(Entity(e.type, f"{real}#{salt}" if salt else real, e.start, e.end, e.score))
+            salt += 1
+            if salt > 60:
+                break
+        self.used[fake] = real
+        self.real_to_fake[real] = fake
+        if e.type == "PERSON" and " " in real.strip():
+            self.people[real.strip()] = fake
+        return fake
 
 
 def _apply(text: str, ents: List[Entity], mode: str, key: Optional[Dict[str, str]] = None) -> Tuple[str, Dict[str, str]]:
@@ -631,13 +853,19 @@ def _apply(text: str, ents: List[Entity], mode: str, key: Optional[Dict[str, str
             tokens[(m[1], val)] = tok
             counts[m[1]] = max(counts.get(m[1], 0), int(m[2]))
     out, pos = [], 0
+    fakes = _Fakes()
+    # People first, so their emails and first-name mentions can follow their stand-in.
+    if mode == "fake":
+        for e in ents:
+            if e.type == "PERSON" and " " in e.text.strip():
+                fakes.get(e)
     for e in ents:
         if mode == "label":
             rep = f"[{e.type}]"
         elif mode == "mask":
             rep = "█" * len(e.text)
         elif mode == "fake":
-            rep = fake_for(e)
+            rep = fakes.get(e)
         else:
             if (e.type, e.text) not in tokens:
                 counts[e.type] = counts.get(e.type, 0) + 1

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scrubpii"
-version = "0.7.0"
-description = "Find and redact 15 kinds of personal data in English and Spanish text, CSV, JSON and DataFrames, with a fine-tuned DistilBERT model plus checksum rules. Beats Microsoft Presidio on public benchmarks."
+version = "0.7.1"
+description = "Find and redact personal data and secrets in English, Spanish, French, German and Italian text, CSV, JSON, logs and DataFrames, on your own machine, with a fine-tuned DistilBERT model plus checksum rules."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -25,13 +25,14 @@ server = ["fastapi>=0.100", "uvicorn>=0.20"]
 pandas = ["pandas>=1.5"]
 torch = ["transformers>=4.40", "torch>=2.6"]
 presidio = ["presidio-analyzer>=2.2"]
+pdf = ["pypdf>=4"]
 
 [project.scripts]
 scrubpii = "scrubpii.cli:main"
 
 [project.urls]
 Homepage = "https://chadtollison.github.io/privacy-tools/scrubpii/"
-Model = "https://huggingface.co/ChadTollison/pii-distilbert-v3"
+Model = "https://huggingface.co/ChadTollison/pii-distilbert-v5"
 Source = "https://github.com/chadtollison/chadtollison.github.io/tree/main/scrubpii"
 
 [tool.hatch.build.targets.wheel]

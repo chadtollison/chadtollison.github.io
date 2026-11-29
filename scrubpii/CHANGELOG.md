@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.1
+- The package's Model link points at the v5 model it actually uses.
+- `scrubpii scan` now tells "checked and found nothing" apart from "couldn't check". A target that doesn't
+  exist (or a bucket it can't list) exits with status 2; with `--fail`/`--fail-on`, so does a scan that checked
+  no text files or skipped files over `--max-bytes` (`--allow-skipped` to accept that). Reports gain
+  `files_skipped`, `files_ignored`, `errors` and `complete`, and say plainly when a scan is incomplete.
+- New rules (also in the browser tools, checked by shared test fixtures): passwords, tokens and secrets written
+  as `key=value` or JSON, bearer tokens, JWTs, passwords inside connection strings, PEM private keys, more API
+  key formats (Anthropic, GitHub fine-grained, GitLab, npm, Hugging Face, Shopify, SendGrid, AWS STS), MAC
+  addresses, social profile links, and `user=` / `name=` hints in logs.
+- Fewer false alarms: `password = input.value`, version numbers like `v1.2.3.4`, and 2147483647 are left alone;
+  `user:password@host` is no longer read as an email.
+- `scrubpii scan` reads the words inside Word, Excel, PowerPoint and OpenDocument files, and PDFs when
+  `pypdf` is installed (`pip install scrubpii[pdf]`). A password-protected or scanned document is reported
+  as not checked.
+- `mode="fake"` stand-ins keep the original's format (card length and dashes, phone and SSN layout, date
+  format), two people never share a stand-in, "Maria" after "Maria Lopez" gets the same stand-in first name,
+  and a person's email follows their stand-in in the same pattern (`mlopez@` becomes `rcarter@`).
+- Adjacent address parts are joined, and secrets lose a `key=` prefix the model included.
+- Names the text gives away are caught even when the model misses them: "Sarah Johnson" next to
+  `sarah.johnson@...`, and every other mention of a name already found.
+- Benchmarks now lead with strict coverage (items fully hidden, share of redacted characters that were
+  personal data); the old touch-based F1 could score a one-character redaction as perfect.
+
 ## 0.7.0
 - `scrubpii proxy`: a local privacy proxy for LLM APIs. Point `OPENAI_BASE_URL` or `ANTHROPIC_BASE_URL` at it;
   prompts are tokenized before they leave your machine and answers come back with the real values, streaming

@@ -111,6 +111,34 @@ def test_scan_include_exclude_and_cli_fail(tmp_path, capsys):
     assert "item(s) of personal data" in capsys.readouterr().out
 
 
+def test_scan_says_when_it_could_not_check(tmp_path, capsys):
+    # "Checked and nothing found" must never look like "couldn't check".
+    missing = str(tmp_path / "nope")
+    rep = scan([missing], fast=True)
+    assert rep["errors"] and rep["errors"][0]["target"] == missing and rep["complete"] is False
+    assert scan_main([missing, "--fast", "--fail"]) == 2
+    assert scan_main([missing, "--fast"]) == 2
+    assert "couldn't scan" in capsys.readouterr().err
+
+    big = tmp_path / "big"
+    big.mkdir()
+    (big / "a.txt").write_text("nothing personal here " * 100)
+    rep = scan([str(big)], fast=True, max_bytes=10)
+    assert rep["files_scanned"] == 0 and rep["files_skipped"] == 1 and rep["complete"] is False
+    assert "incomplete" in report_markdown(rep) and "incomplete" in report_html(rep)
+    assert scan_main([str(big), "--fast", "--fail", "--max-bytes", "10"]) == 2
+    assert scan_main([str(big), "--fast", "--fail", "--max-bytes", "10", "--allow-skipped"]) == 2   # still nothing checked
+    (big / "b.txt").write_text("all clear")
+    assert scan_main([str(big), "--fast", "--fail", "--max-bytes", "100"]) == 2                     # one file not checked
+    assert scan_main([str(big), "--fast", "--fail", "--max-bytes", "100", "--allow-skipped"]) == 0
+    assert scan_main([str(big), "--fast", "--fail"]) == 0                                           # everything checked, clean
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert scan_main([str(empty), "--fast", "--fail"]) == 2
+    assert "no text files were checked" in capsys.readouterr().err
+
+
 def test_scan_s3_and_gcs(monkeypatch):
     objects = {"logs/a.txt": b"reach me at jo@acme.com", "logs/b.bin": b"\x00\x00", "logs/": b""}
 
@@ -237,3 +265,37 @@ def test_proxy_streaming(proxy):
                    if l.startswith("data: ") and '"content_block_delta"' in l)
     assert text == "Sure, 4111 1111 1111 1111 is noted."
     assert "message_stop" in raw
+
+
+def test_fakes_keep_format_stay_unique_and_follow_the_person():
+    import scrubpii as cp
+    f = cp._Fakes()
+    E = lambda t, x: cp.Entity(t, x, 0, len(x), 1.0)
+    person = f.get(E("PERSON", "Maria Lopez"))
+    assert f.get(E("PERSON", "Maria")) == person.split()[0]
+    first, last = person.lower().split()
+    assert f.get(E("EMAIL", "mlopez@acme.com")) == f"{first[0]}{last}@example.com"
+    card = f.get(E("CREDIT_CARD", "4111-1111-1111-1111"))
+    assert len(card) == 19 and card.count("-") == 3 and card != "4111-1111-1111-1111"
+    assert f.get(E("PHONE", "(415) 555-0198")).startswith("(")
+    assert f.get(E("SSN", "123.45.6789")).count(".") == 2
+    names = {f.get(E("PERSON", f"Person{i} Name{i}")) for i in range(300)}
+    assert len(names) == 300
+
+
+def test_scan_reads_office_documents(tmp_path):
+    import zipfile
+    from scrubpii import scan as sc
+    with zipfile.ZipFile(tmp_path / "hr.docx", "w") as z:
+        z.writestr("word/document.xml", "<w:document><w:body><w:p><w:r><w:t>SSN 123-45-6789</w:t></w:r></w:p>"
+                   "<w:p><w:r><w:t>mail jo&amp;co@acme.io</w:t></w:r></w:p></w:body></w:document>")
+    with zipfile.ZipFile(tmp_path / "c.xlsx", "w") as z:
+        z.writestr("xl/sharedStrings.xml", "<sst><si><t>card 4111 1111 1111 1111</t></si></sst>")
+        z.writestr("xl/worksheets/sheet1.xml", '<worksheet><sheetData><row><c t="s"><v>0</v></c></row></sheetData></worksheet>')
+    (tmp_path / "locked.docx").write_bytes(b"\xd0\xcf\x11\xe0" + b"\0" * 100)
+    rep = sc.scan([str(tmp_path)], fast=True)
+    by = {f["path"].split("/")[-1]: f for f in rep["files"]}
+    assert by["hr.docx"]["counts"].get("SSN") == 1
+    assert by["c.xlsx"]["counts"].get("CREDIT_CARD") == 1
+    assert "password-protected" in by["locked.docx"]["skipped"]
+    assert rep["complete"] is False
