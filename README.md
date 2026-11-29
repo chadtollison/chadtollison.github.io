@@ -15,7 +15,7 @@ Professional case studies are intentionally sanitized. Do not publish employer s
 ## Privacy tools (moved)
 The live PII demo and the scrubpii docs now live on their own site, [chadtollison.github.io/privacy-tools](https://chadtollison.github.io/privacy-tools/) (repo [chadtollison/privacy-tools](https://github.com/chadtollison/privacy-tools)). `pii/`, `redact.html`, `scrubpii/index.html` and `chad-pii/` here are redirects so old links keep working.
 
-The scrubpii package source (`scrubpii/`), the model files in `models/` and the training and benchmark workflows stay in this repo. After a new model is shipped to `models/pii-distilbert-v5/`, copy that folder to the privacy-tools repo too so the demo uses it.
+The scrubpii package source, the model files, the training scripts, benchmark results and their workflows all live in privacy-tools now; none of them are kept here. `pii-benchmark/` is the write-up page on this site. Its charts are built from privacy-tools' results with `python pii-benchmark/build_charts.py ../privacy-tools/benchmarks/compare.json`.
 
 ## SAML & SCIM debugger (`/sso/`)
 `sso/index.html`, `sso.css` and the rest of the `sso/` folder are a free debugger for SAML sign-in and SCIM provisioning. Everything runs in the visitor's browser (no libraries, no server); a Content-Security-Policy stops the page from sending pasted data anywhere.
