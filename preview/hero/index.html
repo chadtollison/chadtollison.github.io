@@ -27,13 +27,15 @@ iframe{border:0;width:100%;height:100%;background:var(--bg);transition:width .2s
     <button data-v="a">A Clouds</button><button data-v="b">B Searchlights</button><button data-v="c">C Lens flare</button></div>
   <div class="grp" role="group" aria-label="Backlight versions"><small>Light behind</small>
     <button data-v="backlight-a">A Eclipse</button><button data-v="backlight-b">B Aurora halo</button><button data-v="backlight-c">C Sun rays</button></div>
+  <div class="grp" role="group" aria-label="Your pick"><small>Your pick</small>
+    <button data-v="backlight-d">Aurora eclipse</button></div>
   <div class="grp" role="group" aria-label="Width"><small>View</small>
     <button data-w="desk">Desktop</button><button data-w="phone">Phone</button></div>
 </div>
-<div class="stage"><iframe title="Hero version preview" src="../../mockups/spotlight/backlight-b.html"></iframe></div>
+<div class="stage"><iframe title="Hero version preview" src="../../mockups/spotlight/backlight-d.html"></iframe></div>
 <script>
 const f=document.querySelector('iframe'),stage=document.querySelector('.stage');
-const q=new URLSearchParams(location.search);let v=q.get('v')||'backlight-b',w=q.get('w')||(innerWidth<700?'phone':'desk');
+const q=new URLSearchParams(location.search);let v=q.get('v')||'backlight-d',w=q.get('w')||(innerWidth<700?'phone':'desk');
 function sync(){f.src='../../mockups/spotlight/'+v+'.html';stage.classList.toggle('phone',w==='phone');
  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
  document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w));

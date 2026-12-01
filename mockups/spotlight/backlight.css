@@ -29,3 +29,18 @@
 @media(prefers-reduced-motion:reduce){.bl .portrait i,.bl .portrait i:before,.bl .portrait i:after{animation:none!important}}
 /* Phone: keep today's layout (photo beside the role line), just a bit bigger so the light reads */
 @media(max-width:560px){.bl .hero-grid{grid-template-columns:88px minmax(0,1fr);gap:0 22px}.bl .hero-side .portrait{width:88px;height:88px;margin:10px 0}.bl-a .hero-side .portrait{padding:2px}.bl-b .aura{filter:blur(16px)}}
+
+/* ---------- D: aurora + eclipse rim, no dark ring (Chad's pick) ---------- */
+.bl-d .portrait{background:none;padding:0}
+.bl-d .portrait img,.bl-d .hero-side .portrait img{border:0}
+.bl-d .aura{inset:-40%;background:conic-gradient(from 0deg,var(--accent),var(--blue),#a78bfa,#5cdbb6,#7aabff,var(--accent));filter:blur(34px);opacity:.55;animation:turn 24s linear infinite}
+/* colored corona hugging the photo edge (photo edge = 78% of this layer's radius) */
+.bl-d .corona{inset:-14%;background:conic-gradient(from 90deg,#e8fff7,var(--accent),var(--blue),#a78bfa,#e8fff7,var(--accent),#e8fff7);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 76%,#000 79%,rgba(0,0,0,.55) 86%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 76%,#000 79%,rgba(0,0,0,.55) 86%,transparent 100%);
+  filter:blur(2px);animation:turn 30s linear infinite reverse}
+/* thin white-hot rim right at the edge, like the sun peeking around the moon */
+.bl-d .rim{inset:-4%;background:radial-gradient(circle closest-side,transparent 90%,rgba(255,255,255,.95) 95%,rgba(200,255,240,.45) 98%,transparent 100%);animation:breathe 6s ease-in-out infinite}
+.bl-d .spark{width:13%;height:13%;right:9%;top:6%;z-index:2;background:radial-gradient(circle,#fff 0 18%,rgba(220,255,245,.8) 30%,transparent 70%)}
+.bl-d .spark:before,.bl-d .spark:after{content:"";position:absolute;left:50%;top:50%;width:380%;height:6%;transform:translate(-50%,-50%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent)}
+.bl-d .spark:after{transform:translate(-50%,-50%) rotate(90deg);width:240%}
+@media(max-width:560px){.bl-d .aura{filter:blur(16px)}}
