@@ -1,0 +1,31 @@
+/* Backlight hero mockups: light comes from behind the photo. Pure CSS, layers sit inside the existing .portrait. */
+.bl .portrait:after{display:none}
+.bl .portrait{box-shadow:none}
+.bl .portrait i{position:absolute;border-radius:50%;pointer-events:none;z-index:-1}
+
+/* ---------- A: eclipse corona ---------- */
+.bl-a .portrait{background:#05080b;padding:3px}
+.bl-a .corona{inset:-26%;background:radial-gradient(circle,transparent 38%,rgba(255,255,255,.95) 40.5%,rgba(200,255,238,.7) 43%,rgba(92,219,182,.32) 50%,rgba(122,171,255,.12) 60%,transparent 70%);animation:breathe 6s ease-in-out infinite}
+.bl-a .streamers{inset:-55%;background:repeating-conic-gradient(from 8deg,rgba(190,255,235,.20) 0 1.5deg,transparent 1.5deg 9deg,rgba(150,190,255,.14) 9deg 10deg,transparent 10deg 17deg);
+  -webkit-mask:radial-gradient(circle,transparent 26%,#000 30%,transparent 62%);mask:radial-gradient(circle,transparent 26%,#000 30%,transparent 62%);filter:blur(1.5px);animation:turn 120s linear infinite}
+.bl-a .spark{width:14%;height:14%;right:6%;top:4%;z-index:2;background:radial-gradient(circle,#fff 0 18%,rgba(220,255,245,.8) 30%,transparent 70%)}
+.bl-a .spark:before,.bl-a .spark:after{content:"";position:absolute;left:50%;top:50%;width:420%;height:6%;transform:translate(-50%,-50%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent)}
+.bl-a .spark:after{transform:translate(-50%,-50%) rotate(90deg);width:260%}
+.bl-a .portrait img{border-color:#05080b}
+
+/* ---------- B: aurora halo ---------- */
+.bl-b .aura{inset:-38%;background:conic-gradient(from 0deg,var(--accent),var(--blue),#a78bfa,#5cdbb6,#7aabff,var(--accent));filter:blur(34px);opacity:.6;animation:turn 24s linear infinite}
+.bl-b .rim{inset:-7%;background:radial-gradient(circle,transparent 62%,rgba(220,255,245,.65) 68%,rgba(140,240,210,.25) 74%,transparent 78%);animation:breathe 7s ease-in-out infinite}
+.bl-b .portrait{background:conic-gradient(from 210deg,#e8fff7,var(--accent),var(--blue),#a78bfa,#e8fff7)}
+
+/* ---------- C: sun rays from behind ---------- */
+.bl-c .core{inset:-30%;background:radial-gradient(circle,rgba(240,255,250,.75) 0 30%,rgba(150,245,215,.38) 42%,rgba(122,171,255,.12) 58%,transparent 70%)}
+.bl-c .rays{inset:-95%;background:repeating-conic-gradient(from 0deg,rgba(190,255,235,.22) 0 2.2deg,transparent 2.2deg 10deg,rgba(160,195,255,.12) 10deg 11.5deg,transparent 11.5deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 20%,transparent 60%);mask:radial-gradient(circle,#000 20%,transparent 60%);animation:turn 90s linear infinite}
+.bl-c .portrait{background:conic-gradient(from 210deg,#fff,var(--accent),var(--blue),#fff);padding:4px}
+
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.035);opacity:1}}
+@media(prefers-reduced-motion:reduce){.bl .portrait i,.bl .portrait i:before,.bl .portrait i:after{animation:none!important}}
+/* Phone: keep today's layout (photo beside the role line), just a bit bigger so the light reads */
+@media(max-width:560px){.bl .hero-grid{grid-template-columns:88px minmax(0,1fr);gap:0 22px}.bl .hero-side .portrait{width:88px;height:88px;margin:10px 0}.bl-a .hero-side .portrait{padding:2px}.bl-b .aura{filter:blur(16px)}}
