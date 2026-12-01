@@ -414,3 +414,14 @@ footer{display:flex;justify-content:space-between;border-top:1px solid var(--lin
 @media(min-width:901px){.xray-how ol{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}}
 @media(max-width:560px){.xray-cta .xw{display:none}.xray-how{padding:0 16px}.xray-foot a{display:none}}
 html,body{overflow-x:clip}
+
+/* Hero photo: sun rays shining from behind, gradient ring, no dark band (2026-12-01) */
+.portrait.sunrays{background:conic-gradient(from 210deg,#fff,var(--accent),var(--blue),#fff);padding:4px;box-shadow:none}
+.portrait.sunrays:after{display:none}
+.portrait.sunrays img,.hero-side .portrait.sunrays img{border:0}
+.portrait.sunrays i{position:absolute;border-radius:50%;pointer-events:none;z-index:-1}
+.portrait.sunrays .core{inset:-30%;background:radial-gradient(circle,rgba(240,255,250,.75) 0 30%,rgba(150,245,215,.38) 42%,rgba(122,171,255,.12) 58%,transparent 70%)}
+.portrait.sunrays .rays{inset:-95%;background:repeating-conic-gradient(from 0deg,rgba(190,255,235,.22) 0 2.2deg,transparent 2.2deg 10deg,rgba(160,195,255,.12) 10deg 11.5deg,transparent 11.5deg 18deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 60%);mask:radial-gradient(circle,#000 20%,transparent 60%);animation:sunTurn 90s linear infinite}
+@keyframes sunTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.portrait.sunrays .rays{animation:none}}
+@media(max-width:560px){.hero-grid{grid-template-columns:88px minmax(0,1fr);gap:0 22px}.hero-side .portrait.sunrays{width:88px;height:88px;margin:10px 0;padding:3px}}
