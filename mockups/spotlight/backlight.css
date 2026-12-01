@@ -63,3 +63,21 @@ html.force-motion .bl-d .portrait .aura{animation:sweepAura 9s ease-in-out infin
 html.force-motion .bl-d .portrait .corona{animation:sweepCorona 9s ease-in-out infinite!important}
 html.force-motion .bl-d .portrait .rim{animation:rimPeak 9s ease-in-out infinite!important}
 html.force-motion .bl-d .portrait .spark{animation:sparkPeak 9s ease-in-out infinite!important}
+
+/* ---------- E: lighthouse. Aurora glow behind, and a beam that turns around the photo ---------- */
+.bl-e .portrait{background:none;padding:0}
+.bl-e .portrait img,.bl-e .hero-side .portrait img{border:0}
+.bl-e .aura{inset:-40%;background:conic-gradient(from 0deg,var(--accent),var(--blue),#a78bfa,#5cdbb6,#7aabff,var(--accent));filter:blur(34px);opacity:.35}
+/* the beam: a soft wedge pointing up, fading with distance, turning like a lighthouse lamp */
+.bl-e .beam{inset:-150%;transform:rotate(40deg);
+  background:conic-gradient(from 0deg,rgba(240,255,250,.95) 0deg,rgba(140,240,210,.55) 12deg,rgba(122,171,255,.16) 28deg,transparent 42deg,transparent 318deg,rgba(167,139,250,.16) 332deg,rgba(140,240,210,.55) 348deg,rgba(240,255,250,.95) 360deg);
+  -webkit-mask:radial-gradient(circle closest-side,#000 14%,rgba(0,0,0,.55) 45%,transparent 100%);mask:radial-gradient(circle closest-side,#000 14%,rgba(0,0,0,.55) 45%,transparent 100%);
+  filter:blur(4px);animation:turn 7s linear infinite}
+/* the lamp glass: a bright spot on the rim that travels with the beam */
+.bl-e .corona{inset:-14%;transform:rotate(40deg);
+  background:conic-gradient(from 0deg,#fff 0deg,rgba(140,240,210,.9) 18deg,rgba(122,171,255,.35) 60deg,rgba(167,139,250,.2) 180deg,rgba(122,171,255,.35) 300deg,rgba(140,240,210,.9) 342deg,#fff 360deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 76%,#000 79%,rgba(0,0,0,.5) 87%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 76%,#000 79%,rgba(0,0,0,.5) 87%,transparent 100%);
+  filter:blur(2px);animation:turn 7s linear infinite}
+.bl-e .rim{inset:-4%;background:radial-gradient(circle closest-side,transparent 90%,rgba(255,255,255,.7) 95%,rgba(200,255,240,.35) 98%,transparent 100%)}
+@media(max-width:560px){.bl-e .aura{filter:blur(16px)}}
+html.force-motion .bl-e .portrait .beam,html.force-motion .bl-e .portrait .corona{animation:turn 7s linear infinite!important}
