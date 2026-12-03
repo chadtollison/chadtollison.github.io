@@ -161,6 +161,26 @@
 
       <div class="built-grid">
         <article class="card reactive" data-glow data-tilt>
+          <small>DATA ENGINEERING · AI AGENTS · IN PROGRESS</small>
+          <h3>Insider Radar</h3>
+          <p class="headline">A local research platform for SEC Form 4 insider trades, built like a production data platform.</p>
+          <p>It pulls filings from SEC EDGAR, keeps every original byte-for-byte in write-once S3 storage, and models them in Postgres with amendments linked and replayable as of any past moment, so history only shows what was public then. Spark backfills filings from 2006 onward into a versioned Parquet lake and reconciles it against the daily feed. Airflow runs it on a schedule with retries, gap checks and alerts. A Go MCP server gives AI agents four read-only tools, and every record they return carries an evidence ID that traces back to the original filing.</p>
+          <div class="flow">EDGAR → S3 originals → Postgres → Spark lake → MCP tools for AI agents</div>
+          <div class="tags"><span>Python</span><span>Postgres</span><span>Spark</span><span>Airflow</span><span>Go</span><span>MCP</span><span>Prometheus</span></div>
+        </article>
+
+        <article class="card reactive" data-glow data-tilt>
+          <small>OPEN SOURCE CONTRIBUTION</small>
+          <h3>Presidio: Dutch BSN recognizer</h3>
+          <p class="headline">A new recognizer for Presidio, the open-source PII detection library, that finds Dutch citizen service numbers.</p>
+          <p>It matches nine-digit numbers, then validates them with the official eleven-test checksum from the Dutch government's spec. About one in eleven random nine-digit numbers also pass that test, so a match alone doesn't raise the score; nearby words like "BSN" do. It ships disabled like Presidio's other country-specific recognizers, with 178 lines of tests.</p>
+          <div class="tags"><span>Python</span><span>PII detection</span><span>Checksum validation</span><span>pytest</span></div>
+          <div class="links">
+            <a class="projectlink" href="https://github.com/data-privacy-stack/presidio/pull/2562" target="_blank" rel="noreferrer">Pull request <span>↗</span></a>
+          </div>
+        </article>
+
+        <article class="card reactive" data-glow data-tilt>
           <small>FREE TOOL · RUNS IN YOUR BROWSER</small>
           <h3>SAML &amp; SCIM Debugger</h3>
           <p class="headline">Paste a broken SSO sign-in and it shows exactly where it failed and which setting fixes it.</p>
@@ -270,8 +290,8 @@
           </div>
           <div class="pai">
             <div><b>Problem</b><p>Getting answers out of reports meant waiting on someone to dig through data, and routine engineering tickets took developer time.</p></div>
-            <div><b>What I did</b><p>Built a multi-model Gemini and Claude agent that writes executive report summaries and answers questions about them. Built an autonomous developer agent that takes a Jira ticket, explores several repositories, writes and tests the code and opens a GitHub pull request.</p></div>
-            <div class="impact"><b>Impact</b><ul><li>Report summaries and Q&amp;A on demand</li><li>Tickets go from Jira to a tested pull request</li></ul></div>
+            <div><b>What I did</b><p>Built a multi-model Gemini and Claude agent that writes executive report summaries and answers questions about them. Built an autonomous developer agent that takes a Jira ticket, explores several repositories, writes and tests the code and opens a GitHub pull request. Built a README agent that reads GitHub, Jira and the code, rewrites each repo's README to show what the service does and its business value with an architecture diagram, and opens its own Jira ticket and pull request so a person approves every change.</p></div>
+            <div class="impact"><b>Impact</b><ul><li>Report summaries and Q&amp;A on demand</li><li>Tickets go from Jira to a tested pull request</li><li>READMEs kept current, every change reviewed</li></ul></div>
           </div>
         </article>
       </div>

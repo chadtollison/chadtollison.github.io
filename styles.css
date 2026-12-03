@@ -258,7 +258,7 @@ footer{display:flex;justify-content:space-between;border-top:1px solid var(--lin
 .js .bench[data-chart]:not(.in) .brow i{transform:scaleX(0)}
 .bench .bench-note{margin:24px 0 0;font-size:.74rem;color:var(--muted);line-height:1.5}
 
-.built-grid{margin-top:16px}
+.built-grid{margin-top:16px;display:grid;gap:16px}
 .built-grid .card{display:flex;flex-direction:column}
 .built-grid .card .job-link{margin-top:auto}
 .built-grid .card .links{margin-bottom:20px}
