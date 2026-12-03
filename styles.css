@@ -426,5 +426,5 @@ html,body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.portrait.sunrays .rays{animation:none}}
 @media(max-width:560px){.hero-grid{grid-template-columns:88px minmax(0,1fr);gap:0 22px}.hero-side .portrait.sunrays{width:88px;height:88px;margin:10px 0;padding:3px}}
 
-.xray-intro{margin:56px 0 0;padding-top:28px;border-top:1px solid var(--line);max-width:68ch}.xray-intro small{display:block;font:600 .7rem/1 monospace;letter-spacing:.14em;color:var(--accent);margin-bottom:12px}.xray-intro p{margin:0;color:var(--muted);font-size:1rem;line-height:1.6}.xray-intro b{color:var(--text)}.xray-intro a{color:var(--accent);white-space:nowrap}.xray-intro+.xray{margin-top:18px}
-@media(max-width:560px){.xray-intro{margin-top:40px;padding-top:24px}.xray-intro p{font-size:.95rem}}
+.xray-intro{margin:72px 0 0;padding-top:32px;border-top:1px solid var(--line);max-width:68ch}.xray-intro small{display:block;font:800 .9rem/1.2 monospace;letter-spacing:.12em;color:var(--accent);margin-bottom:12px}.xray-intro p{margin:0;color:var(--muted);font-size:1rem;line-height:1.6}.xray-intro b{color:var(--text)}.xray-intro a{color:var(--accent);white-space:nowrap}.xray-intro+.xray{margin-top:18px}
+@media(max-width:560px){.xray-intro{margin-top:56px;padding-top:28px}.xray-intro small{font-size:.85rem}.xray-intro p{font-size:.95rem}}
