@@ -29,3 +29,14 @@ The scrubpii package source, the model files, the training scripts, benchmark re
 - `sso/samples.js`: examples. SAML examples are signed live with a **public demo key** that no real system should trust.
 
 `sso-debugger.html` is a redirect to the new address, so old links keep working.
+
+## Find Glitch (`/glitch/`)
+A 20-day hide-and-seek game hidden in the portfolio. Days 1 to 5 are built. Everything runs in the browser; progress lives in `localStorage`.
+
+- `glitch/index.html`: start page (Explorer or Engineer mode). `glitch/1/` to `glitch/5/`: one page per day.
+- `glitch/engine.js`: timer, hints (+10s each, 3 per day), daily unlock, decoys, rollback to a new story (3 stories), share card. `glitch/levels.js`: the five levels.
+- `glitch/_src/stories.json`: all story text, keys and decoys. Edit it, then run `node glitch/_src/build.js` to regenerate `glitch/data.js`. Folders starting with `_` are not published by GitHub Pages.
+- **Launch date:** set `"launch": "YYYY-MM-DD"` in `stories.json` (day 1 unlocks that day at `unlockHour`, 8 AM in the player's time zone). While it is `null`, every built day is open. Add `?preview` to any game URL to open all days in your own browser; `?preview=off` turns it off.
+- Days 2 and 3 have practice decoys. From day 4, a decoy looks accepted, flips the run to `env=staging`, and rolls the player back to day 1 in the next story.
+- GoatCounter events: `glitch/view-N`, `solve-N`, `decoy-N`, `rollback-N`, `share-N`, `linkedin-N`.
+- The game is not linked from the home page or `sitemap.xml` yet.
