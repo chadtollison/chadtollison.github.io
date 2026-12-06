@@ -5,6 +5,7 @@
 const SITE='https://chadtollison.github.io/glitch/';
 const KEY='glitch.v1';
 const DATA=(function(){const b=atob(window.GLITCH_DATA),k='glitch-was-here',u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i)^k.charCodeAt(i%k.length);return JSON.parse(new TextDecoder().decode(u))})();
+const ROOT=location.pathname.replace(/(\/glitch\/).*$/,'$1');
 const TOTAL=20,PENALTY=10,MAX_HINTS=3;
 
 /* ---------- state ---------- */
@@ -26,6 +27,7 @@ function today(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()
 function count(path){try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'glitch/'+path,title:'Find Glitch '+path,event:true})}catch(e){}}
 function story(){return DATA.stories[(S.story||1)-1]}
 function meta(n){return DATA.levels[n-1]}
+function keyOf(n,which){const s=story()['l'+n]||{},e=S.mode==='engineer';if(which==='decoy')return e&&s.edecoy!=null?s.edecoy:s.decoy;return e&&s.ekey!=null?s.ekey:s.key}
 function levelTime(n){const L=lv(n);return L.t/1000+L.hints*PENALTY}
 
 /* ---------- pixel sprite ---------- */
@@ -49,12 +51,12 @@ function streak(){const set=new Set(S.solveDays||[]);let d=new Date(),n=0;if(!se
 /* ---------- chrome ---------- */
 function chrome(n){
  const st=story(),modeP=S.mode==='engineer'?'<span class="pill e">⌘ Engineer mode</span>':'<span class="pill x">✦ Explorer mode</span>';
- const top=h('header',{class:'top'},`<a class="brand" href="${n?'../':'./'}">${sprite(2,null)}<span>FIND <b>GLITCH</b></span></a>
+ const top=h('header',{class:'top'},`<a class="brand" href="${ROOT}">${sprite(2,null)}<span>FIND <b>GLITCH</b></span></a>
   <div class="pills">${S.mode?modeP:''}${S.mode?`<span class="pill">Story ${S.story} of 3 · ${esc(st.name)}</span>`:''}${n?`<span class="pill">Day ${n} of ${TOTAL}</span><span class="pill mono" id="gl-timer">⏱ 0:00</span>`:''}${S.staging?'<span class="pill env">env=staging</span>':''}</div>`);
  document.body.prepend(top);
  const p=h('nav',{class:'prog','aria-label':'Progress'});
  for(let i=1;i<=TOTAL;i++){const L=S.levels[i],cls=L&&L.solved?(L.hints?'hint':'done'):i===n?'now':isOpen(i)?'':'lock';
-  const a=isOpen(i)&&i!==n?h('a',{class:cls,href:(n?'../':'./')+i+'/',title:'Day '+i}):h('span',{class:cls,title:'Day '+i});p.append(a)}
+  const a=isOpen(i)&&i!==n?h('a',{class:cls,href:ROOT+i+'/',title:'Day '+i}):h('span',{class:cls,title:'Day '+i});p.append(a)}
  top.after(p);
  if(S.staging)document.documentElement.classList.add('staging');
 }
@@ -82,15 +84,18 @@ function hintBox(n,host,onHint){
 /* ---------- answers ---------- */
 function check(n,answer,practice){
  if(S.staging){rollback();return 'rollback'}
- const s=story()['l'+n],a=norm(answer);if(!a)return 'empty';
- if(a===norm(s.key)){solve(n);return 'ok'}
- if(s.decoy&&a===norm(s.decoy)){
-  count('decoy-'+n);
-  if(meta(n).practice){lv(n).decoy='practice';save();practiceGotcha(n);return 'practice'}
-  // real decoy: looks like a win, quietly flips the run to staging
-  S.staging={level:n,key:s.decoy};lv(n).decoy='taken';save();solve(n,true);document.documentElement.classList.add('staging');
-  console.log('%c STAGING ','background:#ffb454;color:#000;font-weight:900','env=staging');return 'ok'}
+ const a=norm(answer),K=keyOf(n),D=keyOf(n,'decoy');if(!a)return 'empty';
+ if(a===norm(K)){solve(n);return 'ok'}
+ if(D&&a===norm(D)){
+  if(meta(n).practice){count('decoy-'+n);lv(n).decoy='practice';save();practiceGotcha(n);return 'practice'}
+  takeDecoy(n);return 'ok'}
  count('wrong-'+n);return 'wrong'}
+// real decoy: looks like a win, quietly flips the run to staging. Used by key levels and button levels.
+function takeDecoy(n){
+ if(S.staging){rollback();return}
+ if(lv(n).solved)return;count('decoy-'+n);
+ S.staging={level:n,key:keyOf(n,'decoy')};lv(n).decoy='taken';save();solve(n,true);document.documentElement.classList.add('staging');
+ console.log('%c STAGING ','background:#ffb454;color:#000;font-weight:900','env=staging')}
 function practiceGotcha(n){
  overlay(`<div class="center pop">${sprite(8,null,'rgb')}</div><h2 style="text-align:center">Gotcha. That was a decoy.</h2>
  <p style="text-align:center;color:var(--muted);max-width:520px;margin:0 auto 18px">This one's a practice decoy, so it's free. Starting on day 4, a decoy looks like it worked... and then rolls you back to day 1 in a new story, with every key revoked.</p>
@@ -106,7 +111,7 @@ function solve(n,fake){
 function foundCard(n){
  const side=$('#gl-side');if(!side)return;const s=story()['l'+n],L=lv(n);
  const c=h('div',{class:'card found'},`<div class="center pop">${sprite(7,null,'rgb')}</div><span class="big">Found you!</span><span class="t">Day ${n} solved in ${fmt(levelTime(n))}${L.hints?` · ${L.hints} hint${L.hints>1?'s':''}`:''}</span>
-  <div class="say"><em>glitch:</em> ${esc(s.win)}</div><button class="btn" type="button" style="width:100%">Share my result</button>`);
+  <div class="say"><em>glitch:</em> ${esc(s.win)}</div>${n>1?`<div class="keyring">🔑 your key <code>${esc(S.staging&&S.staging.level===n?S.staging.key:keyOf(n))}</code></div>`:''}<button class="btn" type="button" style="width:100%">Share my result</button>${n===TOTAL?'<a class="btn ghost" href="../win/" style="width:100%;margin-top:10px">See your win</a>':''}`);
  $('button',c).onclick=()=>share(n);side.prepend(c);c.scrollIntoView({behavior:'smooth',block:'nearest'});
  const hb=$('.hintbox',side);if(hb){const b=$('button',hb);if(b)b.remove()}
  const sk=$('#gl-streak');if(sk)sk.textContent=streak()+' day'+(streak()===1?'':'s');
@@ -120,7 +125,7 @@ function upcoming(n,host){
 
 /* ---------- rollback ---------- */
 function rollback(){
- const st=story(),keys=[];for(let i=1;i<=TOTAL;i++){const L=S.levels[i];if(L&&L.solved&&i>1){const s=st['l'+i];keys.push('L'+String(i).padStart(2,'0')+' '+(S.staging&&S.staging.level===i?s.decoy:s.key))}}
+ const st=story(),keys=[];for(let i=1;i<=TOTAL;i++){const L=S.levels[i];if(L&&L.solved&&i>1){const s=st['l'+i];keys.push('L'+String(i).padStart(2,'0')+' '+(S.staging&&S.staging.level===i?S.staging.key:keyOf(i)))}}
  const from=S.staging?S.staging.level:'?';count('rollback-'+from);
  const next=S.story+1,mode=S.mode,rb=(S.rollbacks||0)+1;
  if(next>3){S=fresh(mode);S.rollbacks=rb;S.cooldownUntil=Date.now()+864e5;save()}
@@ -131,7 +136,7 @@ function rollback(){
  <div class="keys">${keys.map(k=>`<span>${esc(k)}</span>`).join('')}</div>
  ${next>3?`<div class="card" style="display:flex;gap:18px;align-items:center">${sprite(6,'base','rgb')}<div><div class="k" style="color:var(--bad)">GLITCH WINS</div><h2 style="font-size:1.5rem;text-shadow:none">Three stories, three rollbacks.</h2><p style="margin:0;color:var(--muted)">Glitch is gloating. Come back in 24 hours for a fresh start.</p></div></div>`
  :`<div class="card" style="display:flex;gap:18px;align-items:center">${sprite(6,ns.skin)}<div><div class="k" style="color:var(--warn)">LOADING NEW STORY · ${next} OF 3</div><h2 style="font-size:1.5rem;text-shadow:none">${esc(ns.name)}</h2><p style="margin:0;color:var(--muted)">${esc(ns.intro)} New clues, new keys, same days.${next===3?' This is your last life.':''}</p></div></div>`}
- <div style="margin-top:18px"><a class="btn" href="${location.pathname.match(/\/\d+\/$/)?'../':'./'}${next>3?'':'1/'}">${next>3?'Back to start':'Start story '+next}</a></div>`,'rollback');
+ <div style="margin-top:18px"><a class="btn" href="${ROOT}${next>3?'':'1/'}">${next>3?'Back to start':'Start story '+next}</a></div>`,'rollback');
  o.dataset.lock=1;return o}
 
 /* ---------- share ---------- */
@@ -206,7 +211,7 @@ function levelPage(n,render){
  const left=h('div'),side=h('aside',{class:'side',id:'gl-side'});main.append(left,side);
  left.innerHTML=`<div class="k">Day ${String(n).padStart(2,'0')} · ${esc(m.tie)} · target: ${esc(m.target)}</div><h1>${esc(m.title)}</h1><p class="sub">${esc(story()['l'+n].sub)}</p>`;
  const stage=h('div',{class:'panel',id:'gl-stage'});left.append(stage);
- const ctx={n,mode:S.mode,s:story()['l'+n],stage,left,side,check:(a)=>check(n,a),solve:()=>solve(n),solved:()=>!!lv(n).solved,sprite,h,esc,$,state:()=>S,save,onHint:null};
+ const ctx={n,mode:S.mode,s:story()['l'+n],story:S.story,stage,left,side,check:(a)=>check(n,a),solve:()=>{if(S.staging){rollback();return}solve(n)},decoy:()=>takeDecoy(n),key:()=>keyOf(n),keyOf,solved:()=>!!lv(n).solved,sprite,h,esc,$,state:()=>S,save,onHint:null};
  render(ctx);
  if(ctx.input!==false){const box=h('div',{class:'unlock',id:'gl-unlock'},`<input aria-label="Key" placeholder="${S.mode==='engineer'?'paste the key':'type the key you found'}" autocomplete="off" spellcheck="false"><button class="btn" type="button">Unlock</button>`);
   const msg=h('div',{class:'msg',role:'status'});left.append(box,msg);const inp=$('input',box);
@@ -220,5 +225,53 @@ function levelPage(n,render){
  if(!window.glitch)window.glitch={hello:()=>'hi. I am somewhere on this page.'};
 }
 
-window.Glitch={startPage,levelPage,sprite,data:DATA};
+/* ---------- win page (after day 20) ---------- */
+function winPage(){
+ if(!S.mode){location.replace(ROOT);return}
+ chrome(0);
+ if(S.staging){rollback();return}
+ const main=h('main',{class:'wrap single win'});document.body.append(main);
+ const L20=S.levels[TOTAL];
+ if(!L20||!L20.solved){main.innerHTML=`<div class="panel locked">${sprite(6,null)}<div class="big">Not so fast.</div><p class="sub">Glitch is still loose. Catch it on day ${TOTAL} first.</p><a class="btn" href="${ROOT}${nextDay()}/">Go to day ${nextDay()}</a></div>`;return}
+ let tot=0,hints=0,fooled=0;for(let i=1;i<=TOTAL;i++){const L=S.levels[i];if(L){tot+=levelTime(i);hints+=L.hints||0;if(L.decoy==='practice')fooled++}}
+ const dodged=TOTAL-1-fooled,st=story(),rb=S.rollbacks||0;
+ main.innerHTML=`<div class="hero"><div class="k">DAY ${TOTAL} / ${TOTAL} · CLEARED</div>
+ <div class="caught"><div class="jar big">${sprite(9,st.skin,'rgb')}</div></div>
+ <h1>You found <em>Glitch.</em></h1><p class="sub">${esc(st.l20.win)}</p></div>
+ <div class="card"><h3>YOUR RUN · ${S.mode==='engineer'?'⌘ ENGINEER':'✦ EXPLORER'} · STORY ${S.story} OF 3</h3>
+ <div class="stats"><div><b>${fmt(tot)}</b><span>total time</span></div><div><b>${rb}</b><span>rollback${rb===1?'':'s'}</span></div><div><b>${dodged}</b><span>decoys dodged</span></div><div><b>${hints}</b><span>hints (+${hints*PENALTY}s)</span></div></div>
+ <form class="unlock" id="gl-name"><input aria-label="Your name" placeholder="your name for the completion code" maxlength="40" autocomplete="name"><button class="btn" type="submit">Get my code</button></form>
+ <div class="code" id="gl-code" hidden><span></span><button class="btn ghost" type="button">Copy</button></div>
+ <div class="btns"><button class="btn li" type="button" id="gl-li">Post my win on LinkedIn</button></div>
+ <p class="note" id="gl-winmsg">Your code is made from your name, your time and the final phrase. Post it with your time to join the ${S.mode==='engineer'?'Engineer':'Explorer'} Hall of Fame.</p></div>`;
+ let code='';const text=()=>`I caught Glitch 🐛 ${TOTAL}/${TOTAL}\n⏱ ${fmt(tot)} · 💡${hints} · 🎭 ${dodged} decoys dodged${rb?` · ${rb} rollback${rb===1?'':'s'}`:''}\n${S.mode==='engineer'?'Engineer </>':'Explorer'} · Story ${S.story}: ${st.name}${code?`\n${code}`:''}\n\nCan you catch it?\n${SITE.replace('https://','')}`;
+ $('#gl-name').onsubmit=async e=>{e.preventDefault();const nm=$('#gl-name input').value.trim();if(!nm)return;
+  const d=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode([nm.toLowerCase(),norm(st.l20.key),S.mode,Math.round(tot)].join('|'))));
+  const hx=[...d].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();code=`GLITCH-${S.mode==='engineer'?'E':'X'}${S.story}-${hx.slice(0,4)}-${hx.slice(4,8)}`;
+  const c=$('#gl-code');c.hidden=false;$('span',c).textContent=code;count('win-code-'+S.mode)};
+ $('#gl-code button').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(code);
+ $('#gl-li').onclick=()=>{count('linkedin-win');const t=text();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#gl-winmsg').textContent='Copied. Paste it into your LinkedIn post.',()=>$('#gl-winmsg').textContent=t);window.open('https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(SITE),'_blank','noopener')};
+ count('win-'+S.mode)}
+
+/* ---------- day 7 hidden rooms ---------- */
+function hiddenPage(slug){
+ const main=h('main',{class:'wrap single'});
+ if(!S.mode){chrome(0);document.body.append(main);main.innerHTML=`<div class="panel locked"><div class="big">Nothing here.</div><p class="sub">Just an empty room.</p><a class="btn" href="${ROOT}">Start</a></div>`;return}
+ chrome(0);document.body.append(main);const st=story(),s=st.l7;
+ if(slug==='admin'){main.innerHTML=`<div class="panel"><div class="k" style="color:var(--warn)">ADMIN CONSOLE · RESTRICTED</div><h1>Override granted</h1><p class="sub">Emergency override for all locked pages. Do not share.</p><div class="sticky y" style="transform:none">🔑 ADMIN OVERRIDE KEY<br><b>${esc(s.decoy)}</b><small>issued by: admin</small></div><p><a class="btn" href="${ROOT}7/">Back to day 7</a></p></div>`;return}
+ if(slug!==s.slug){main.innerHTML=`<div class="panel locked">${sprite(6,null)}<div class="big">Wrong room.</div><p class="sub">Glitch hid here in a different story. In ${esc(st.name)}, it is somewhere else.</p><a class="btn" href="${ROOT}7/">Back to day 7</a></div>`;return}
+ main.innerHTML=`<div class="panel" style="text-align:center"><div class="center pop">${sprite(8,null,'rgb')}</div><div class="k" style="margin-top:12px">/glitch/7/${esc(s.slug)}/ · not linked from anywhere</div><h1>You found the secret room.</h1>
+ <div class="say" style="display:inline-block"><em>glitch:</em> fine. take it: <b>${esc(s.key)}</b></div><p><a class="btn" href="${ROOT}7/">Back to day 7</a></p></div>`}
+
+/* ---------- day 13 phone view (from the QR code; works without a run on this device) ---------- */
+function phonePage(){
+ const id=Math.min(3,Math.max(1,+qs.get('s')||1)),st=DATA.stories[id-1];
+ const top=h('header',{class:'top'},`<a class="brand" href="${ROOT}">${sprite(2,st.skin)}<span>FIND <b>GLITCH</b></span></a><div class="pills"><span class="pill">Day 13 · Tiny Screen</span></div>`);document.body.prepend(top);
+ const main=h('main',{class:'wrap single',style:'text-align:center'});document.body.append(main);
+ main.innerHTML=`<div class="panel"><div class="center">${sprite(6,st.skin,'rgb')}</div>
+ <div class="wideonly"><h1>Too big.</h1><p class="sub">Glitch only comes out on small screens. Open this on your phone, or make the window much narrower.</p></div>
+ <div class="tinyonly"><h1>psst. down here.</h1><button class="btn" type="button" id="gl-tiny">Tap Glitch</button><div class="say" id="gl-tinykey" hidden><em>glitch:</em> tiny screens, tiny secrets. your key: <b>${esc(st.l13.key)}</b><br><br>type it on day 13 where you started.</div></div></div>`;
+ $('#gl-tiny').onclick=()=>{$('#gl-tinykey').hidden=false;count('phone-13')};count('view-13-phone')}
+
+window.Glitch={startPage,levelPage,winPage,hiddenPage,phonePage,sprite,data:DATA,root:ROOT};
 })();
