@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+# Find Glitch: keep out of the admin room.
+Disallow: /glitch/7/admin/
+# Find Glitch final phrase: glitch-escaped-again
 
 Sitemap: https://chadtollison.github.io/sitemap.xml
