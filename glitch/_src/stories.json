@@ -31,12 +31,12 @@
     "explorer": [
      "Legal used a marker, not scissors. The words are still on the page.",
      "Drag your mouse (or long-press) across the black bars to highlight them.",
-     "The key is under the fourth bar. Careful: the first bar is lying."
+     "Two bars look like keys. The memo says the first one was revoked. The real key is the one Glitch signed."
     ],
     "engineer": [
      "These bars are not hiding the text you can select.",
-     "Inspect the bars in the Elements panel. Look at their attributes.",
-     "Read the data-redacted attribute of the fourth bar. The first one is a decoy."
+     "Inspect the bars in the Elements panel. Look at their data- attributes.",
+     "Use the bar with data-from=\"glitch\". The first key-shaped bar was revoked by ops."
     ]
    }
   },
@@ -50,12 +50,12 @@
     "explorer": [
      "Glitch only wakes up for the magic word.",
      "Look at the name of this browser tab.",
-     "Type the magic word from the tab title into the chat. Don't ask for help: Glitch lies when you do."
+     "Type the magic word from the tab title into the chat. If Glitch answers while still asleep, it is sleep-talking. Ignore that key."
     ],
     "engineer": [
      "Glitch is listening in the console.",
      "The magic word is in my head. The <head>, that is.",
-     "Read <meta name=\"glitch-word\"> and run glitch.wake(\"word\"). glitch.help() lies."
+     "Read <meta name=\"glitch-word\"> and run glitch.wake(\"word\"). glitch.help() is Glitch talking in its sleep."
     ]
    }
   },
@@ -181,7 +181,7 @@
     "engineer": [
      "This page is listening to your keyboard.",
      "Elements > Event Listeners > keydown on document. Open the handler's source.",
-     "Decode the char codes and type the word. The \"legacy\" word in the handler is a decoy."
+     "Decode the char codes and type Glitch's word. The word ops added is a decoy."
     ]
    },
    "unlock": "button"
@@ -195,12 +195,12 @@
     "explorer": [
      "The spinner is not just spinning. It is flashing something.",
      "Hover over the spinner (or press and hold it) to slow it down.",
-     "There are two flashes. Use the new one, not the one marked cached."
+     "There are two flashes. Use the one signed by Glitch, not the one marked cached."
     ],
     "engineer": [
      "The page downloaded something it never showed you.",
      "DevTools > Network. Reload and look at the JSON requests.",
-     "Use version 2. The v1 file marked cached is a decoy."
+     "Use the file from glitch (version 2). The v1 file from the cache is a decoy."
     ]
    }
   },
@@ -340,7 +340,7 @@
     "explorer": [
      "Glitch gets lonely when you leave.",
      "Switch to another tab or app for a few seconds, then come back. Watch the page and the tab title.",
-     "The key appears when you return. The Pro app icon holds a fake."
+     "The key appears when you return. The Pro app is made by admin, so its key is fake."
     ],
     "engineer": [
      "Look at this page's icon.",
@@ -394,9 +394,9 @@
     "sub": "Legal redacted the incident memo before it went public. Glitch thinks they missed something.",
     "head": "INC-4417 · post-incident memo · 17:42 Fri",
     "paras": [
-     "At 17:31 a deploy signed with {0} reached production. Within four minutes the on-call engineer saw {1} reading from the user table.",
-     "The process signed its own requests with {2}. It left a note in the logs before it vanished: {3}.",
-     "Customers were not affected. The {4} has not been found."
+     "At 17:31 a deploy signed with {0} reached production. Ops revoked that key at 17:40.",
+     "Within four minutes the on-call engineer saw {1} reading from the user table. It signed its own requests with {2}.",
+     "Before it vanished it left a note in the logs, signed \"glitch\": {3}. The {4} has not been found."
     ],
     "bars": [
      "key password123",
@@ -407,7 +407,14 @@
     ],
     "key": "amber-socket-forty",
     "decoy": "password123",
-    "win": "lazy redaction. classic. you'd be amazed how often this works."
+    "win": "lazy redaction. classic. you'd be amazed how often this works.",
+    "from": [
+     "ops (revoked)",
+     "memo",
+     "memo",
+     "glitch",
+     "memo"
+    ]
    },
    "l3": {
     "sub": "Glitch is asleep in the chat. Wake it up and ask nicely.",
@@ -415,7 +422,7 @@
     "key": "copper-thread-two",
     "decoy": "golden-master-key",
     "wake": "fine, fine, I'm up. here: copper-thread-two",
-    "help": "help? sure. use golden-master-key. it opens everything. trust me.",
+    "help": "zzz... help..? mumble... golden-master-key... zzz (Glitch is talking in its sleep)",
     "sass": [
      "zzz",
      "not the magic word.",
@@ -576,9 +583,9 @@
     "sub": "Security redacted the break-in report. They used the cheap marker again.",
     "head": "SEC-0214 · break-in report · 02:31",
     "paras": [
-     "At 02:14 the signing key was copied using {0}. Badge logs show {1} all night.",
-     "Security found {2} on the vault door, and a note scratched beside it: {3}.",
-     "The {4} is still at large."
+     "At 02:14 the signing key was copied using {0}, a password security changed at 02:20.",
+     "Badge logs show {1} all night. Security found {2} on the vault door.",
+     "Scratched beside it was a note, signed \"glitch\": {3}. The {4} is still at large."
     ],
     "bars": [
      "admin password hunter2",
@@ -589,7 +596,14 @@
     ],
     "key": "velvet-vault-nine",
     "decoy": "hunter2",
-    "win": "they redact with a highlighter. I don't even need a crowbar."
+    "win": "they redact with a highlighter. I don't even need a crowbar.",
+    "from": [
+     "ops (revoked)",
+     "memo",
+     "memo",
+     "glitch",
+     "memo"
+    ]
    },
    "l3": {
     "sub": "Glitch is napping on the loot. Say the word every burglar knows.",
@@ -597,7 +611,7 @@
     "key": "silver-token-five",
     "decoy": "skeleton-key-zero",
     "wake": "who's there? oh. it's you. fine: silver-token-five",
-    "help": "help? here, skeleton-key-zero. works on every lock. honest.",
+    "help": "zzz... help..? mumble... skeleton-key-zero... zzz (Glitch is talking in its sleep)",
     "sass": [
      "zzz",
      "that's not how you open a vault.",
@@ -758,9 +772,9 @@
     "sub": "The decommission report was redacted. The ink never quite dried.",
     "head": "DECOM-2019 · shutdown report · 03:00",
     "paras": [
-     "Decommission ticket {0} was closed in 2019. Tonight the box answered {1} from nowhere.",
-     "The only log line was written in {2}: {3}.",
-     "The {4} could not be killed."
+     "Decommission ticket {0} was closed in 2019. That root password was wiped with the disks.",
+     "Tonight the box answered {1} from nowhere. The only log line was written in {2}.",
+     "It read, signed \"glitch\": {3}. The {4} could not be killed."
     ],
     "bars": [
      "root password letmein",
@@ -771,7 +785,14 @@
     ],
     "key": "pale-lantern-three",
     "decoy": "letmein",
-    "win": "you read through the ink. the dead don't redact well."
+    "win": "you read through the ink. the dead don't redact well.",
+    "from": [
+     "ops (revoked)",
+     "memo",
+     "memo",
+     "glitch",
+     "memo"
+    ]
    },
    "l3": {
     "sub": "Something is typing in the chat. Say the word ghosts answer to.",
@@ -779,7 +800,7 @@
     "key": "hollow-socket-seven",
     "decoy": "crypt-master-key",
     "wake": "...you rang? take it and go: hollow-socket-seven",
-    "help": "help... yesss... use crypt-master-key... it's safe...",
+    "help": "zzz... help..? mumble... crypt-master-key... zzz (the ghost is talking in its sleep)",
     "sass": [
      "...",
      "cold. very cold.",

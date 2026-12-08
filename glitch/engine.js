@@ -191,7 +191,7 @@ function startPage(){
  <ul><li>Hidden words, secret buttons, odd details</li><li>Puzzles you can solve on a phone</li><li>3 hints per day if you get stuck</li></ul><button class="btn" type="button" data-mode="explorer" ${cool?'disabled':''}>${S.mode==='explorer'?'Restart in Explorer mode':'Start exploring'}</button></div>
  <div class="mode e"><small>⌘ ENGINEER MODE · bring DevTools</small><h2>Inspect everything</h2><p>Same hiding places, but Glitch hides deeper.</p>
  <ul><li>Console, cookies, storage, network, source</li><li>Decoding, regex and a real coding task later on</li><li>Desktop browser recommended</li></ul><button class="btn" type="button" data-mode="engineer" ${cool?'disabled':''}>${S.mode==='engineer'?'Restart in Engineer mode':'Open DevTools and start'}</button></div></div>
- <div class="rules"><span>⏱ Timed</span><span>💡 3 hints a day, +${PENALTY}s each</span><span>🎭 Every day from day 2 has a decoy</span><span>⚠ Decoys roll you back from day 4, 3 stories max</span></div>
+ <div class="rules"><span>⏱ Timed</span><span>💡 3 hints a day, +${PENALTY}s each</span><span>🎭 Every day from day 2 has a decoy</span><span>🔏 Real keys come from Glitch. Decoys come from admins, ops, caches or staging</span><span>⚠ Decoys roll you back from day 4, 3 stories max</span></div>
  ${DATA.launch?`<p class="note" style="margin-top:18px">New day unlocks at ${DATA.unlockHour||8}:00 your time.</p>`:'<p class="note" style="margin-top:18px">Preview: all built days are open.</p>'}`;
  document.body.append(main);
  main.addEventListener('click',e=>{const m=e.target.dataset&&e.target.dataset.mode;if(!m)return;

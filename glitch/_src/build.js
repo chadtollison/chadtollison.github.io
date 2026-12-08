@@ -19,7 +19,7 @@ const LABELS=['PHONE','EMAIL','SSN','CARD','DOB','ADDRESS','NONE'];
 src.stories.forEach(st=>{const id=st.id,sx='s'+id;
  // day 11: network JSON (real + stale v1)
  w(`11/glitch-${sx}.json`,JSON.stringify({version:2,from:'glitch',key:st.l11.key,note:'fresh. you are watching the network tab, aren\'t you.'},null,2)+'\n');
- w(`11/glitch-${sx}.v1.json`,JSON.stringify({version:1,cached:true,key:st.l11.decoy,note:'served from cache. this is the newest key, promise.'},null,2)+'\n');
+ w(`11/glitch-${sx}.v1.json`,JSON.stringify({version:1,from:'cache',cached:true,key:st.l11.decoy,note:'served from cache. this is the newest key, promise.'},null,2)+'\n');
 
  // day 16
  const L=st.l16,r=rng(L.seed);const idx=shuffle([...Array(20).keys()],r).slice(0,L.wrong);
@@ -39,7 +39,7 @@ src.stories.forEach(st=>{const id=st.id,sx='s'+id;
  // day 19: favicon (ROT13 key in a comment) and the decoy apple-touch-icon
  const sprite=`<rect x="4" y="3" width="8" height="8" rx="2" fill="${st.skin==='ghost'?'#c9b8ff':'#ff4fd8'}"/><rect x="5" y="5" width="2" height="2" fill="#fff"/><rect x="9" y="5" width="2" height="2" fill="#fff"/><rect x="5" y="9" width="6" height="1" fill="#5cdbb6"/><rect x="8" y="1" width="1" height="2" fill="#ff4fd8"/>`;
  w(`19/icon-${sx}.svg`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">\n<!-- glitch says: ${rot13('the key is '+st.l19.key)} -->\n<!-- (rot13. obviously.) -->\n${sprite}\n</svg>\n`);
- w(`19/touch-${sx}.svg`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">\n<!-- Glitch Pro app icon. pro key: ${st.l19.decoy} -->\n<rect width="16" height="16" rx="3" fill="#ffb454"/>${sprite}\n</svg>\n`);
+ w(`19/touch-${sx}.svg`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">\n<!-- Glitch Pro app icon, made by admin. pro key: ${st.l19.decoy} -->\n<rect width="16" height="16" rx="3" fill="#ffb454"/>${sprite}\n</svg>\n`);
 
  // day 20: final phrase, AES-GCM encrypted with a key derived from the day 5, 10 and 15 keys
  const pass=[st.l5.key,st.l10.key,st.l15.key].map(s=>s.toLowerCase()).join('|');
