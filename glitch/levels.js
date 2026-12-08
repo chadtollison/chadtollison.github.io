@@ -14,7 +14,7 @@ window.GLITCH_LEVELS={
 2(ctx){const {s,stage,h,esc,mode}=ctx;
  stage.classList.add('memo');stage.append(h('div',{class:'stamp'},'REDACTED'),h('h3',null,esc(s.head)));
  s.paras.forEach(p=>{const el=h('p');el.innerHTML=esc(p).replace(/\{(\d)\}/g,(_,i)=>{const t=s.bars[+i];
-  return mode==='engineer'?`<span class="bar" data-redacted="${esc(t)}" aria-label="redacted">${'█'.repeat(Math.max(6,Math.round(t.length*.8)))}</span>`:`<span class="bar">${esc(t)}</span>`});stage.append(el)});
+  return mode==='engineer'?`<span class="bar" data-redacted="${esc(t)}" data-from="${esc((s.from||[])[+i]||'memo')}" aria-label="redacted">${'█'.repeat(Math.max(6,Math.round(t.length*.8)))}</span>`:`<span class="bar">${esc(t)}</span>`});stage.append(el)});
  if(mode==='engineer')console.log('%c legal says nothing is visible. legal is wrong. ','color:#ff4fd8');
 },
 /* Day 3: talk to Glitch. Explorer: magic word in the tab title, typed into the chat. Engineer: <meta> + console. */
@@ -36,19 +36,19 @@ window.GLITCH_LEVELS={
 /* Day 4: the stash. Explorer: reload to see notes. Engineer: localStorage. Decoys are real from here. */
 4(ctx){const {s,stage,h,esc,mode}=ctx;const vk='glitch.l4.visits';let v=0;try{v=+(sessionStorage.getItem(vk)||0)+1;sessionStorage.setItem(vk,v)}catch(e){}
  const now=new Date();
- try{localStorage.setItem('glitch.stash',JSON.stringify({key:s.key,left_by:'glitch',written:now.toISOString()}));localStorage.setItem('glitch.stash.master',JSON.stringify({key:s.decoy,label:s.official,written:'2019-03-14T09:00:00Z'}))}catch(e){}
+ try{localStorage.setItem('glitch.stash',JSON.stringify({key:s.key,left_by:'glitch',written:now.toISOString()}));localStorage.setItem('glitch.stash.master',JSON.stringify({key:s.decoy,label:s.official,left_by:'admin',written:'2019-03-14T09:00:00Z'}))}catch(e){}
  if(mode==='engineer'){stage.innerHTML='<p style="font-size:1.1rem">The page looks empty. Glitch says it stashed something in your browser and left.</p>';console.log('%c I left something in your storage. ','color:#ff4fd8');return}
  if(v<2&&!ctx.solved()){stage.innerHTML=`<div style="text-align:center;padding:30px 10px"><div style="display:inline-block;opacity:.25">${ctx.sprite(6,null)}</div><p style="font-size:1.1rem;color:var(--muted)">The page is empty. Glitch was here a second ago.</p></div>`;
   ctx.onHint=k=>{};return}
  stage.innerHTML=`<p style="color:var(--muted)">Two notes were left on the page while you were gone.</p><div style="text-align:center">
- <div class="sticky y"><b>🔑 ${esc(s.official)}</b><br>${esc(s.decoy)}<small>written 2019-03-14 · use this one</small></div>
+ <div class="sticky y"><b>🔑 ${esc(s.official)}</b><br>${esc(s.decoy)}<small>written 2019-03-14 · admin · use this one</small></div>
  <div class="sticky p">you came back! latest stash:<br><b>${esc(s.key)}</b><small>written ${now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} today · glitch</small></div></div>`},
 /* Day 5: cookie crumbs. Explorer: three crumbs around the page, read in dot order. Engineer: Base64 cookies. */
 5(ctx){const {s,stage,h,esc,mode}=ctx;
  const b64=t=>btoa(unescape(encodeURIComponent(t)));
  document.cookie='glitch_crumb='+b64(JSON.stringify({baked_by:'glitch',key:s.key}))+';path=/glitch/;max-age=86400;SameSite=Lax';
  document.cookie='glitch_crumb_fresh_batch='+b64(JSON.stringify({baked_by:'admin',key:s.decoy,note:'newest batch, use this'}))+';path=/glitch/;max-age=86400;SameSite=Lax';
- const jar=`<div class="jar"><div class="lbl">FRESH BATCH<br>key: ${esc(s.decoy)}</div><div style="font-size:2.2rem;margin-top:8px">🍪🍪</div></div>`;
+ const jar=`<div class="jar"><div class="lbl">FRESH BATCH<br>key: ${esc(s.decoy)}<br>baked by admin</div><div style="font-size:2.2rem;margin-top:8px">🍪🍪</div></div>`;
  if(mode==='engineer'){stage.innerHTML=`<div class="center" style="padding:20px">${jar.replace(/key: [^<]+/,'(empty)')}</div><p style="color:var(--muted);text-align:center">The jar is empty. Someone baked something for your browser instead.</p>`;console.log('%c nom nom. check your cookies. ','color:#ff4fd8');return}
  const w=s.key.split('-');const area=h('div',{class:'crumbarea'});area.innerHTML=`<div class="center" style="padding-top:90px">${jar}</div>`;
  const spots=[[78,8],[4,72],[62,86]];const order=[2,0,1];
@@ -62,7 +62,7 @@ window.GLITCH_LEVELS={
   st.textContent=`.ink::after{content:"${s.ink} ${s.key} (signed, glitch)";color:transparent;user-select:none}`;document.head.append(st);
   console.log('%c some things on this page are not in the DOM. ','color:#ff4fd8')}
  else html+=`<p class="invis">${esc(s.ink)} <b>${esc(s.key)}</b> (signed, glitch)</p>`;
- html+=`<div class="inkfoot"><span>FINAL KEY: ${esc(s.decoy)}</span></div>`;
+ html+=`<div class="inkfoot"><span>FINAL KEY: ${esc(s.decoy)} (admin)</span></div>`;
  stage.innerHTML=html},
 /* Day 7: off the map. Explorer: tiny dot link in the footer. Engineer: /glitch/sitemap.xml. Decoy: the admin page (and robots.txt). */
 7(ctx){const {s,stage,esc,mode}=ctx;
@@ -126,8 +126,9 @@ ${signed?'  <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">\n    <d
   const cc=w=>[...w].map(c=>c.charCodeAt(0)).join(',');
   const handler=new Function('unlock',`// glitch's keydown listener
 let buf = '';
+// my word:
 const WORD = String.fromCharCode(${cc(s.word)});
-// legacy word. still works, promise:
+// ops added a legacy override in 2019. not mine:
 const LEGACY = String.fromCharCode(${cc(s.dword)});
 return function onKeydown(e) {
   if (!e.key || e.key.length !== 1) return;
@@ -150,14 +151,14 @@ return function onKeydown(e) {
  const box=h('div',{class:'blink',tabindex:'0','aria-label':'Spinner. Hover or press and hold to slow it down.'},'<div class="spin"></div><div class="frame mono">…</div>');stage.append(box,h('p',{class:'note center'},'Loading Glitch… this spinner has been going for a while.'));
  const fr=ctx.$('.frame',box),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789-';let slow=false,i=0;
  const noise=()=>Array.from({length:12},()=>A[Math.floor(Math.random()*A.length)]).join('');
- const seq=[];for(let k=0;k<14;k++)seq.push(null);seq.push(`<span class="flash">v2 · ${esc(s.key)}</span>`);for(let k=0;k<14;k++)seq.push(null);seq.push(`<span class="flash old">v1 (cached) · ${esc(s.decoy)}</span>`);
+ const seq=[];for(let k=0;k<14;k++)seq.push(null);seq.push(`<span class="flash">glitch v2 · ${esc(s.key)}</span>`);for(let k=0;k<14;k++)seq.push(null);seq.push(`<span class="flash old">v1 (cached) · ${esc(s.decoy)}</span>`);
  const tick=()=>{const f=seq[i++%seq.length];fr.innerHTML=f||noise();setTimeout(tick,slow?(f?2200:260):(f?110:85))};tick();
  const on=()=>{slow=true;box.classList.add('slow')},off=()=>{slow=false;box.classList.remove('slow')};
  box.addEventListener('mouseenter',on);box.addEventListener('mouseleave',off);box.addEventListener('touchstart',e=>{e.preventDefault();on()},{passive:false});box.addEventListener('touchend',off);box.addEventListener('focus',on);box.addEventListener('blur',off)},
 /* Day 12: print preview. The key only exists in a print-only ::before. Decoy: visually hidden text. */
 12(ctx){const {s,stage,esc}=ctx;
  stage.innerHTML=`<div class="report"><h3 class="mono" style="margin:0 0 8px;color:var(--muted);font-size:.82rem">INCIDENT REPORT · formatted for print</h3>
- <p>Summary: Glitch was seen in production at 05:31. It was last seen near the printer.</p><p>Impact: one (1) missing key.</p><p class="printkey"></p><span class="sr-only">Access key: ${esc(s.decoy)}</span>
+ <p>Summary: Glitch was seen in production at 05:31. It was last seen near the printer.</p><p>Impact: one (1) missing key.</p><p class="printkey"></p><span class="sr-only">Admin access key: ${esc(s.decoy)}</span>
  <p class="screenonly note">🖨 This report looks a little short on screen.</p></div>`;
  const st=document.createElement('style');st.media='print';
  st.textContent=`body *{visibility:hidden!important}#gl-stage,#gl-stage *{visibility:visible!important}#gl-stage{position:absolute;left:0;top:0;width:100%;background:#fff!important;color:#000!important;border:0}#gl-stage .screenonly{display:none}#gl-stage .printkey::before{content:"Glitch was here. key: ${s.key}";display:block;font:700 20pt ui-monospace,monospace;border:2px dashed #000;padding:12px;margin-top:12px}`;
@@ -212,7 +213,7 @@ console.log((right / r.n).toFixed(3)); // the F1 score
  if(mode==='engineer'){stage.innerHTML=`<p style="font-size:1.05rem">This page is just a minified bundle. It runs, logs nothing, and has no idea where Glitch is.</p><p class="note mono">&lt;script src="./app-s${ctx.story}.min.js"&gt;</p>`;
   const sc=document.createElement('script');sc.src='./app-s'+ctx.story+'.min.js';document.body.append(sc);return}
  stage.innerHTML=`<p style="font-size:1.05rem">Glitch wrote the key in dots across the band below. You are standing much too close to read it.</p><button class="btn ghost squint" type="button">👓 Squint</button>`;
- const band=h('div',{class:'zoomband',role:'img','aria-label':'A field of dots'});const cv=document.createElement('canvas');band.append(cv,h('div',{class:'fine mono'},`fine print · key: ${esc(s.decoy)}`));
+ const band=h('div',{class:'zoomband',role:'img','aria-label':'A field of dots'});const cv=document.createElement('canvas');band.append(cv,h('div',{class:'fine mono'},`fine print from legal · key: ${esc(s.decoy)}`));
  ctx.left.parentNode.after(band);
  const W=Math.round(Math.min(innerWidth,1440)*4),txt=s.key.toUpperCase();
  const m=document.createElement('canvas').getContext('2d');let fs=600;m.font=`900 ${fs}px Inter,Arial,sans-serif`;fs=Math.floor(fs*W*.92/m.measureText(txt).width);
@@ -239,15 +240,15 @@ console.log((right / r.n).toFixed(3)); // the F1 score
  const setIcon=(rel,href)=>{let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement('link');l.rel=rel;document.head.append(l)}l.href=href;if(rel==='icon')l.type='image/svg+xml'};
  if(mode==='engineer'){setIcon('icon','./icon-s'+ctx.story+'.svg');setIcon('apple-touch-icon','./touch-s'+ctx.story+'.svg');
   stage.innerHTML=`<div style="text-align:center;padding:20px 0"><p style="font-size:1.1rem">Glitch is right there. Look up.</p><p style="color:var(--muted)">No, higher. Higher.</p></div>`;return}
- const T=document.title;stage.innerHTML=`<div class="apps"><button class="app" type="button" id="gl-app">${ctx.sprite(5,null)}<small>Glitch</small></button><button class="app pro" type="button" id="gl-pro">${ctx.sprite(5,null)}<small>Glitch Pro ★</small></button></div><div class="say" id="gl-say"><em>glitch:</em> please don't leave me…</div>`;
+ const T=document.title;stage.innerHTML=`<div class="apps"><button class="app" type="button" id="gl-app">${ctx.sprite(5,null)}<small>Glitch</small></button><button class="app pro" type="button" id="gl-pro">${ctx.sprite(5,null)}<small>Glitch Pro ★ by admin</small></button></div><div class="say" id="gl-say"><em>glitch:</em> please don't leave me…</div>`;
  const say=ctx.$('#gl-say',stage);let left=0;
  ctx.$('#gl-app',stage).onclick=()=>{say.innerHTML='<em>glitch:</em> I only talk when you come back. you have to leave first.'};
- ctx.$('#gl-pro',stage).onclick=()=>{say.innerHTML=`<em>glitch pro:</em> ★ premium key unlocked ★ <b>${esc(s.decoy)}</b>`};
+ ctx.$('#gl-pro',stage).onclick=()=>{say.innerHTML=`<em>admin:</em> ★ Glitch Pro premium key ★ <b>${esc(s.decoy)}</b>`};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){left=Date.now();document.title='👀 come back…';return}
   if(left&&Date.now()-left>1200){document.title='🔑 '+s.key;say.innerHTML=`<em>glitch:</em> you came back! ok, here: <b>${esc(s.key)}</b>`;setTimeout(()=>document.title=T,15000)}else document.title=T})},
 /* Day 20: catch Glitch. Explorer: 3-dial lock with the day 5, 10 and 15 keys. Engineer: AES-GCM decrypt. Decoy: robots.txt. */
 20(ctx){const {s,stage,h,esc,mode}=ctx;
- const foot=`<p class="note" style="margin-top:18px">Lost your keys? Glitch says the final phrase is in <a href="/robots.txt" target="_blank" rel="noopener">/robots.txt</a>.</p>`;
+ const foot=`<p class="note" style="margin-top:18px">Lost your keys? Someone on the internet says the final phrase is in <a href="/robots.txt" target="_blank" rel="noopener">/robots.txt</a>.</p>`;
  if(mode==='engineer'){window.glitch=Object.assign(window.glitch||{},{vault:s.vault});
   stage.innerHTML=`<div class="center">${'<div class="jar">'+ctx.sprite(6,null)+'<div class="lbl" style="margin-top:8px">SEALED · AES-GCM</div></div>'}</div><p>The final phrase is sealed in the jar. Decrypt it and type the phrase below to catch Glitch.</p><pre class="loglines mono" style="max-height:none">${esc(JSON.stringify(s.vault,null,2))}</pre>`+foot;
   console.log('%c glitch.vault: decrypt me if you can. ','color:#ff4fd8',s.vault);return}

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "from": "cache",
   "cached": true,
   "key": "stale-spirit-v1",
   "note": "served from cache. this is the newest key, promise."
